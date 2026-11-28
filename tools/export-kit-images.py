@@ -25,3 +25,18 @@ for name, (frame, (l, t, r, b), w) in CUTS.items():
     im = im.resize((w, round(w * (b - t) / (r - l))), Image.LANCZOS)
     im.save(os.path.join(OUT, name), quality=82, optimize=True, progressive=True)
     print(f"{name}: {im.size[0]}x{im.size[1]}, {os.path.getsize(os.path.join(OUT, name)) // 1024} KB")
+
+# How-it-works drawings: the same SVGs the pitch deck uses.
+import shutil
+DRAW = os.path.join(HERE, "../../../02_PRODUCTS/Katha_01_Kit-of-Wit/05_Production/2026-11-16_Kits_design-v3/kits/chanakya/illustrations")
+os.makedirs(os.path.join(OUT, "../flow"), exist_ok=True)
+for n in ["setup-1", "setup-3", "setup-6", "build-7", "camera", "film-share", "keep", "niti-table"]:
+    shutil.copy(os.path.join(DRAW, n + ".svg"), os.path.join(OUT, "../flow", n + ".svg"))
+
+# Hero loop: the box-opening film, cut to the hero's 4:5 frame, silent, small enough for a phone.
+import subprocess
+film = os.path.join(OUT, "hero-open.mp4")
+subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(RENDERS, "2026-11-18_OPEN_9x16_v2.mp4"),
+                "-vf", "crop=1080:1350:0:400,scale=720:900", "-an", "-c:v", "libx264", "-crf", "28",
+                "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", film], check=True)
+print(f"hero-open.mp4: {os.path.getsize(film) // 1024} KB")

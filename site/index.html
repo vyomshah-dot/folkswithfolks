@@ -71,6 +71,44 @@
   .toast svg{width:18px;height:18px;color:var(--marigold)}
   @keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
   [hidden]{display:none !important}
+
+  /* How it works */
+  .how-grid{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:22px;counter-reset:none}
+  .how-step{position:relative;background:var(--card,#FBF6EB);border:var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-hard);padding:20px 20px 22px;transition:transform .18s ease,box-shadow .18s ease}
+  .how-step:nth-child(odd){rotate:-.6deg}.how-step:nth-child(even){rotate:.6deg}
+  .how-step:hover{transform:translate(-3px,-3px);box-shadow:7px 7px 0 var(--ink)}
+  .how-step img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--paper-deep);border:2px solid var(--ink);border-radius:10px;padding:10px;margin-bottom:14px}
+  .how-step h3{font-family:var(--font-display);font-weight:800;font-size:22px;margin:0 0 6px}
+  .how-step p{margin:0;font-size:15px;color:var(--fg2)}
+  .how-n{position:absolute;top:-14px;left:16px;background:var(--terracotta);color:var(--paper);border:2px solid var(--ink);border-radius:999px;font:700 12px/1 var(--font-body);letter-spacing:.12em;padding:6px 10px}
+  @media (max-width:960px){.how-grid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:520px){.how-grid{grid-template-columns:1fr}.how-step{rotate:none!important}}
+
+  /* NITI */
+  .niti-card{display:grid;grid-template-columns:1.1fr 1fr;gap:36px;align-items:center;background:var(--indigo);color:var(--paper);border:var(--border);border-radius:var(--radius-lg);box-shadow:8px 8px 0 var(--marigold);padding:44px}
+  .niti-card .eyebrow{color:var(--marigold)}
+  .niti-card .h-display{color:var(--paper)}
+  .niti-facts{list-style:none;padding:0;margin:20px 0 0;display:flex;flex-direction:column;gap:12px}
+  .niti-facts li{padding-left:22px;position:relative;line-height:1.5}
+  .niti-facts li::before{content:"";position:absolute;left:0;top:.5em;width:10px;height:10px;background:var(--marigold);border:1.5px solid var(--paper);rotate:45deg}
+  .niti-rounds{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .round{background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-top:10px solid var(--c);border-radius:14px;padding:16px;box-shadow:4px 4px 0 var(--ink);transition:transform .18s ease}
+  .round:hover{transform:rotate(-1.5deg) translateY(-4px)}
+  .round b{font-family:var(--font-display);font-size:24px;font-weight:800;display:block}
+  .round span{font-family:var(--font-story);font-style:italic;color:var(--fg2);font-size:15px}
+  .round p{margin:8px 0 0;font-size:14px;line-height:1.45}
+  @media (max-width:860px){.niti-card{grid-template-columns:1fr;padding:28px 22px}}
+  @media (max-width:420px){.niti-rounds{grid-template-columns:1fr}}
+
+  /* Where it stands */
+  .status-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center}
+  .status-list{list-style:none;padding:24px;margin:0;background:var(--card,#FBF6EB);border:var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-hard);display:flex;flex-direction:column;gap:12px}
+  .status-list li{display:flex;gap:12px;align-items:flex-start;font-size:16px}
+  .status-list li::before{content:"";flex:none;width:20px;height:20px;margin-top:2px;border:2px solid var(--ink);border-radius:6px}
+  .status-list li.done::before{background:var(--neem);box-shadow:inset 0 0 0 3px var(--card,#FBF6EB)}
+  .status-list li.done{color:var(--fg2)}
+  @media (max-width:860px){.status-grid{grid-template-columns:1fr}}
+  @media (prefers-reduced-motion:reduce){.how-step,.round{transition:none}}
 </style>
 
 <!-- Three.js for the scroll-driven 3D cast -->
@@ -149,7 +187,8 @@
       <ul class="nav-links">
         <li><a class="nav-link" href="#cast">The cast</a></li>
         <li><a class="nav-link" href="#kits">Katha kits</a></li>
-        <li><a class="nav-link" href="#studio">The studio</a></li>
+        <li><a class="nav-link" href="#how">How it works</a></li>
+        <li><a class="nav-link" href="#niti">NITI</a></li>
         <li><a class="nav-link" href="#letter">Sunday letter</a></li>
       </ul>
     </nav>
@@ -192,7 +231,8 @@
         </div>
 
         <div class="hero-stage">
-          <img class="photo" src="assets/kit/hero-chanakya.jpg" alt="Concept render: the clay Chanakya puppet standing in the arch of his ratha box on a study table." />
+          <video class="photo" id="hero-film" src="assets/kit/hero-open.mp4" poster="assets/kit/hero-chanakya.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Concept render: the ratha box opens, its drawers slide out, the arch rises and the clay Chanakya stands inside."></video>
+          <script>if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = document.getElementById('hero-film'); v.removeAttribute('autoplay'); v.pause(); }</script>
           <div class="torana-overlay" aria-hidden="true"></div>
           <div class="hero-tag">Concept render · Katha 01</div>
           <svg class="hero-corner-motif tr" aria-hidden="true" style="color:var(--marigold)"><use href="#m-sun"/></svg>
@@ -257,8 +297,8 @@
             <h3 class="h-display">Chanakya’s <span class="mark-italic">Kit of Wit</span></h3>
             <p>Sculpt the strategist who out-thought an empire. Wire armature, clay that never dries, a hand-cut dhoti — and the tale that built Pataliputra.</p>
             <div class="kit-foot">
-              <span class="kit-price">₹ 1,480</span>
-              <button type="button" class="btn" style="padding:8px 14px;font-size:14px" onclick="addToCart('Chanakya’s Kit of Wit', 1480, 'var(--terracotta)')">Open the box</button>
+              <span class="kit-price" style="font-size:15px">Price after the prototype</span>
+              <a href="#letter" class="btn" style="padding:8px 14px;font-size:14px">Join the waitlist</a>
             </div>
           </div>
         </article>
@@ -300,11 +340,85 @@
   </section>
 
   <!-- ============================================================
+       HOW IT WORKS — the user flow, same words and drawings as the pitch deck
+  ============================================================ -->
+  <section id="how" class="how">
+    <div class="wrap">
+      <div class="reveal" style="max-width:720px">
+        <span class="eyebrow">Chapter IV · one box, three lives</span>
+        <h2 class="h-display" style="margin-top:14px">From the shop shelf to the <span class="mark-italic">home shelf</span>.</h2>
+        <p class="lead" style="margin-top:14px">Build him. Shoot him. Keep him. The box opens into his stage, the drawers give every piece a home, and a punch-out stand turns any phone into a stop-motion camera.</p>
+      </div>
+      <ol class="how-grid">
+        <li class="how-step reveal"><span class="how-n">01</span><img src="assets/flow/setup-1.svg" alt="" loading="lazy"><h3>Shop</h3><p>Through the window, a bare wire skeleton: “Hello. I am Chanakya. Build me.”</p></li>
+        <li class="how-step reveal"><span class="how-n">02</span><img src="assets/flow/setup-3.svg" alt="" loading="lazy"><h3>Unbox</h3><p>Tear the band, lift the canopy, pull both wheels. Two drawers slide out.</p></li>
+        <li class="how-step reveal"><span class="how-n">03</span><img src="assets/flow/setup-6.svg" alt="" loading="lazy"><h3>Set up</h3><p>The canopy pops into a tall arch on four long pegs. No glue, no scissors.</p></li>
+        <li class="how-step reveal"><span class="how-n">04</span><img src="assets/flow/build-7.svg" alt="" loading="lazy"><h3>Build</h3><p>Seven picture steps: skeleton, foil, skin, face, feet, cloth, then the Chanakya details.</p></li>
+        <li class="how-step reveal"><span class="how-n">05</span><img src="assets/flow/camera.svg" alt="" loading="lazy"><h3>Shoot</h3><p>Pegs hold his feet. The phone sits on an upturned drawer. Eight cards, a 16-second film.</p></li>
+        <li class="how-step reveal"><span class="how-n">06</span><img src="assets/flow/film-share.svg" alt="" loading="lazy"><h3>Share</h3><p>A grown-up posts the film from their own account. Hands and puppets only, never faces.</p></li>
+        <li class="how-step reveal"><span class="how-n">07</span><img src="assets/flow/keep.svg" alt="" loading="lazy"><h3>Keep</h3><p>Window back in. The ratha is now his display case.</p></li>
+        <li class="how-step reveal"><span class="how-n">08</span><img src="assets/flow/niti-table.svg" alt="" loading="lazy"><h3>Play</h3><p>NITI, the card game in the drawer. Your puppet sits at the head of the table.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       NITI — the card game in the drawer
+  ============================================================ -->
+  <section id="niti" class="niti">
+    <div class="wrap">
+      <div class="niti-card reveal">
+        <div class="niti-copy">
+          <span class="eyebrow">Chapter V · the game in the drawer</span>
+          <h2 class="h-display" style="margin:14px 0 6px">NITI. <span class="mark-italic">The right way to act.</span></h2>
+          <p>A family card game. Every card asks for a choice, and every choice has a price the whole country pays.</p>
+          <ul class="niti-facts">
+            <li><strong>A child is the Overseer.</strong> They wear Chanakya’s badge, read every card aloud and judge. They win only if the country prospers.</li>
+            <li><strong>3 to 12 players,</strong> best at 4 to 6. 100 cards, each with a side for a child and a side for the grown-ups.</li>
+            <li><strong>One bead on a track from 0 to 20.</strong> Below 7 the country falls; at 15 it prospers.</li>
+          </ul>
+        </div>
+        <div class="niti-rounds">
+          <div class="round" style="--c:var(--terracotta)"><b>Saam</b><span>words</span><p>Win one other player to your side before a decision locks.</p></div>
+          <div class="round" style="--c:var(--marigold)"><b>Daam</b><span>gifts</span><p>Tokens become money. Every secret offer is revealed in the end.</p></div>
+          <div class="round" style="--c:var(--maroon)"><b>Dand</b><span>consequence</span><p>Every decision carries a printed punishment as well as a reward.</p></div>
+          <div class="round" style="--c:var(--neem)"><b>Bhed</b><span>the crack</span><p>The Overseer secretly splits the table. Division costs the country.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       WHERE IT STANDS — honest status
+  ============================================================ -->
+  <section id="status" class="status">
+    <div class="wrap">
+      <div class="status-grid reveal">
+        <div>
+          <span class="eyebrow">Where it stands</span>
+          <h2 class="h-display" style="margin-top:14px">Designed on paper. <span class="mark-italic">The first box gets cut next.</span></h2>
+          <p class="lead" style="margin-top:14px">Every picture on this page is a render of a box that is not built yet. When the first one is cut, built and timed by a nine-year-old, you will see real hands here. The letter tells you first.</p>
+          <a href="#letter" class="btn btn--shadow" style="margin-top:22px">Tell me when it’s real <span class="arrow">→</span></a>
+        </div>
+        <ul class="status-list">
+          <li class="done">Full-size dielines for three kits</li>
+          <li class="done">A 24-page picture manual</li>
+          <li class="done">NITI: all 100 cards and the rulebook</li>
+          <li>Cut and build prototype 1</li>
+          <li>A 9 to 12-year-old builds it while we stay silent</li>
+          <li>Play-test NITI with a family</li>
+          <li>Safety certification before the first sale</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
        STORY BAND — quote on indigo
   ============================================================ -->
   <section class="story-band" id="studio">
     <div class="wrap-narrow">
-      <span class="eyebrow">Chapter IV · the studio</span>
+      <span class="eyebrow">Chapter VI · the studio</span>
       <p class="quote reveal">
         “We don’t teach folk tales. We hand you the <span class="mark">clay</span>, and the tale shows up under your thumb.”
       </p>
@@ -554,8 +668,8 @@ const CHARACTERS = [
     name: 'Chanakya', nameHTML: '<em>Chanakya</em>', sub: 'The strategist',
     url: 'assets/models/chanakya.glb', yaw: 0, accent: 0xC24E3A,
     kitNo: '01', kitName: 'Chanakya’s Kit of Wit', price: 1480,
-    swatch: 'var(--terracotta)', available: true, btnClass: '',
-    tags: ['Ages 9+', 'Wire + clay', '≈ 2 hrs'],
+    swatch: 'var(--terracotta)', available: false, btnClass: '',
+    tags: ['Ages 9+', 'Wire + clay', 'Prototype next'],
     captions: [
       { at: 0.00, text: 'The face that out-thought an empire.' },
       { at: 0.33, text: 'Hand-sculpted — every fold of the dhoti.' },
