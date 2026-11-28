@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Stop-motion puppet workshop — Folk with Folks</title>
+<meta name="description" content="Build a clay puppet of Chanakya on a wire skeleton, then shoot your first stop-motion film on your phone. A two-hour workshop in Mumbai by Folk with Folks." />
+<link rel="stylesheet" href="colors_and_type.css" />
+<link rel="stylesheet" href="the-house.css" />
+<style>
+  .ws-hero { padding: var(--sp-8, 64px) 0 var(--sp-6, 32px); }
+  .ws-img { width: 100%; border: 2px solid var(--ink); border-radius: 14px; box-shadow: 5px 5px 0 var(--ink); display: block; margin: var(--sp-6, 32px) 0; }
+  .ws-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: var(--sp-6, 32px) 0; padding: 0; list-style: none; }
+  .ws-facts li { background: var(--paper-deep); border: 2px solid var(--ink); border-radius: 14px; padding: 14px 16px; }
+  .ws-facts strong { display: block; font-family: var(--font-display); font-size: 21px; }
+  .ws-steps { padding-left: 20px; line-height: 1.6; }
+  .ws-form { display: grid; gap: 12px; margin: var(--sp-5, 24px) 0; }
+  .ws-form label { font-weight: 600; display: grid; gap: 6px; }
+  .ws-form input, .ws-form select { font: inherit; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 14px; background: var(--paper); color: var(--ink); }
+  .ws-form input:focus, .ws-form select:focus { outline: none; box-shadow: 3px 3px 0 var(--terracotta); }
+  .ws-note { font-size: 13px; opacity: .7; }
+  section { padding: var(--sp-5, 24px) 0; }
+</style>
+</head>
+<body data-tone="warm" data-accent="terracotta">
+<div class="grain-overlay" aria-hidden="true"></div>
+
+<main class="wrap-narrow">
+  <header class="ws-hero">
+    <p><a href="./"><img src="assets/logo-lockup.svg" alt="Folk with Folks" height="44" /></a></p>
+    <p class="eyebrow">Workshop · Mumbai</p>
+    <h1 class="h-display">Build a puppet. Make it move.</h1>
+    <p class="lead">Two hours, one wire skeleton, a lump of clay and your phone. You leave with a Chanakya you made and a short film of him moving.</p>
+    <img class="ws-img" src="assets/workshop-puppet.jpg" alt="A handmade clay puppet of Chanakya in a red shawl, standing on a table" />
+  </header>
+
+  <ul class="ws-facts">
+    <li><strong id="f-date">Date to come</strong>When</li>
+    <li><strong id="f-area">Mumbai</strong>Where</li>
+    <li><strong id="f-price">—</strong>Per seat, materials included</li>
+    <li><strong id="f-seats">12 seats</strong>Small on purpose</li>
+  </ul>
+
+  <section>
+    <h2>What you will do</h2>
+    <ol class="ws-steps">
+      <li>Bend the wire skeleton until he can stand.</li>
+      <li>Bulk him out with foil, then give him a clay skin.</li>
+      <li>Sculpt the face. Wonky is welcome. Wonky has more personality.</li>
+      <li>Drape the shawl and tie the shikha.</li>
+      <li>Put your phone on a stand. Move him a little, take two photos, repeat.</li>
+      <li>Watch your first stop-motion film. About five seconds, and all yours.</li>
+    </ol>
+    <p class="h-story">Chanakya outwitted kings. You are about to outwit a ball of clay. Roughly the same energy.</p>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <ul class="ws-steps">
+      <li>For ages 9 and up. Anyone under 14 brings a grown-up, who is welcome to build too.</li>
+      <li>Bring a phone with a free stop-motion app installed. Any app works.</li>
+      <li>Everything else is on the table. The puppet goes home with you.</li>
+      <li>⚠ We use wire and small parts. No blades.</li>
+      <li>We film hands and puppets, never faces, and only if you say yes.</li>
+    </ul>
+  </section>
+
+  <section id="book">
+    <h2>Hold a seat</h2>
+    <p>Fill this in and it opens a WhatsApp message to us. We reply with payment details. Your seat is held once you have paid.</p>
+    <form class="ws-form" id="ws-form">
+      <label>Your name <input name="name" required autocomplete="name" /></label>
+      <label>Seats
+        <select name="seats"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+      </label>
+      <label>Who is building?
+        <select name="who"><option>Adult or teen, 14 and over</option><option>A child aged 9 to 13, with a grown-up</option><option>A mix of both</option></select>
+      </label>
+      <button class="btn btn--shadow" type="submit" id="ws-go">Hold my seat</button>
+      <p class="ws-note" id="ws-note">Refund in full if we cancel, or if you tell us three days before.</p>
+    </form>
+  </section>
+
+  <footer class="ws-note" style="padding: 32px 0 64px;">Folk with Folks · Mumbai · Tales you can hold.</footer>
+</main>
+
+<script>
+  // Fill these five in. Leave WHATSAPP empty and the button shows "Booking opens soon".
+  const WS = { DATE: "", AREA: "", PRICE: "", SEATS: "12", WHATSAPP: "" }; // WHATSAPP: digits with country code, e.g. 9198XXXXXXXX
+
+  const set = (id, v) => { if (v) document.getElementById(id).textContent = v; };
+  set("f-date", WS.DATE); set("f-area", WS.AREA); set("f-price", WS.PRICE && "₹" + WS.PRICE); set("f-seats", WS.SEATS && WS.SEATS + " seats");
+
+  const go = document.getElementById("ws-go");
+  if (!WS.WHATSAPP) { go.disabled = true; go.textContent = "Booking opens soon"; }
+  document.getElementById("ws-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const msg = `Hello Folk with Folks. I would like ${f.get("seats")} seat(s) for the puppet workshop${WS.DATE ? " on " + WS.DATE : ""}. Name: ${f.get("name")}. Building: ${f.get("who")}.`;
+    window.open("https://wa.me/" + WS.WHATSAPP + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+  });
+</script>
+</body>
+</html>
