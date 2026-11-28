@@ -33,10 +33,17 @@ os.makedirs(os.path.join(OUT, "../flow"), exist_ok=True)
 for n in ["setup-1", "setup-3", "setup-6", "build-7", "camera", "film-share", "keep", "niti-table"]:
     shutil.copy(os.path.join(DRAW, n + ".svg"), os.path.join(OUT, "../flow", n + ".svg"))
 
-# Hero loop: the box-opening film, cut to the hero's 4:5 frame, silent, small enough for a phone.
-import subprocess
-film = os.path.join(OUT, "hero-open.mp4")
+# Hero: the box-opening film as 60 stills; the visitor drags through them to open the box.
+# If you change FRAMES, change OPEN_FRAMES in site/index.html to match.
+import glob, subprocess
+FRAMES = 60
+seq = os.path.join(OUT, "open")
+os.makedirs(seq, exist_ok=True)
+for f in glob.glob(os.path.join(seq, "f_*.jpg")):
+    os.remove(f)
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(RENDERS, "2026-11-18_OPEN_9x16_v2.mp4"),
-                "-vf", "crop=1080:1350:0:400,scale=720:900", "-an", "-c:v", "libx264", "-crf", "28",
-                "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", film], check=True)
-print(f"hero-open.mp4: {os.path.getsize(film) // 1024} KB")
+                "-vf", f"fps={FRAMES}/23.4,crop=1080:1350:0:400,scale=600:750", "-frames:v", str(FRAMES),
+                "-q:v", "6", "-start_number", "0", os.path.join(seq, "f_%02d.jpg")], check=True)
+made = sorted(glob.glob(os.path.join(seq, "f_*.jpg")))
+assert len(made) == FRAMES, f"expected {FRAMES} frames, got {len(made)}"
+print(f"open/: {len(made)} frames, {sum(map(os.path.getsize, made)) // 1024} KB")

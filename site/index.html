@@ -72,6 +72,23 @@
   @keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
   [hidden]{display:none !important}
 
+  /* Hero: drag to open the box */
+  .open-stage{cursor:grab;touch-action:pan-y;user-select:none}
+  .open-stage.is-dragging{cursor:grabbing}
+  .open-hint{position:absolute;left:50%;bottom:64px;translate:-50% 0;margin:0;white-space:nowrap;
+    background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:999px;box-shadow:3px 3px 0 var(--ink);
+    font:700 13px/1 var(--font-body);padding:9px 14px;transition:opacity .3s}
+  .open-hint.is-gone{opacity:0}
+  .open-wheel{position:absolute;left:18px;right:18px;bottom:18px;display:block}
+  .open-wheel input{width:100%;margin:0;appearance:none;-webkit-appearance:none;height:12px;background:var(--paper);
+    border:2px solid var(--ink);border-radius:999px;cursor:pointer}
+  .open-wheel input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);
+    background:url("assets/open-wheel.svg") center/100% no-repeat,var(--terracotta);box-shadow:2px 2px 0 var(--ink);transform:rotate(var(--spin,0deg))}
+  .open-wheel input::-moz-range-thumb{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);
+    background:url("assets/open-wheel.svg") center/100% no-repeat,var(--terracotta);box-shadow:2px 2px 0 var(--ink)}
+  .open-wheel input:focus-visible{outline:3px solid var(--marigold);outline-offset:3px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
   /* How it works */
   .how-grid{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:22px;counter-reset:none}
   .how-step{position:relative;background:var(--card,#FBF6EB);border:var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-hard);padding:20px 20px 22px;transition:transform .18s ease,box-shadow .18s ease}
@@ -230,9 +247,46 @@
           </div>
         </div>
 
-        <div class="hero-stage">
-          <video class="photo" id="hero-film" src="assets/kit/hero-open.mp4" poster="assets/kit/hero-chanakya.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Concept render: the ratha box opens, its drawers slide out, the arch rises and the clay Chanakya stands inside."></video>
-          <script>if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = document.getElementById('hero-film'); v.removeAttribute('autoplay'); v.pause(); }</script>
+        <div class="hero-stage open-stage" id="open-stage">
+          <img class="photo" id="open-img" src="assets/kit/open/f_00.jpg" alt="Concept render of the ratha box. Drag across it, or use the wheel slider, to open the box: the drawers slide out, the arch rises and the clay Chanakya stands inside." draggable="false" />
+          <p class="open-hint" id="open-hint" aria-hidden="true"><span class="bob">←</span> Drag to open the box <span class="bob">→</span></p>
+          <label class="open-wheel">
+            <span class="sr-only">Open the box</span>
+            <input type="range" id="open-range" min="0" max="59" value="0" step="1" />
+          </label>
+          <script>
+          (() => {
+            const OPEN_FRAMES = 60;  // frames in assets/kit/open/, made by tools/export-kit-images.py
+            const stage = document.getElementById('open-stage'), img = document.getElementById('open-img');
+            const range = document.getElementById('open-range'), hint = document.getElementById('open-hint');
+            const src = i => `assets/kit/open/f_${String(i).padStart(2, '0')}.jpg`;
+            const frames = Array.from({ length: OPEN_FRAMES }, (_, i) => { const im = new Image(); im.src = src(i); return im; });
+            let cur = 0, touched = false;
+            const show = i => {
+              i = Math.max(0, Math.min(OPEN_FRAMES - 1, Math.round(i)));
+              if (i === cur || !frames[i].complete) return;  // skip frames still loading
+              cur = i; img.src = frames[i].src; range.value = i; range.style.setProperty('--spin', i * 14 + 'deg');
+            };
+            const used = () => { if (!touched) { touched = true; hint.classList.add('is-gone'); } };
+            range.addEventListener('input', () => { used(); show(+range.value); });
+            let x0 = null, f0 = 0;
+            stage.addEventListener('pointerdown', e => {
+              if (e.target === range) return;
+              x0 = e.clientX; f0 = cur; used(); stage.classList.add('is-dragging'); stage.setPointerCapture(e.pointerId);
+            });
+            stage.addEventListener('pointermove', e => { if (x0 !== null) show(f0 + (e.clientX - x0) / stage.clientWidth * OPEN_FRAMES * 1.3); });
+            const end = () => { x0 = null; stage.classList.remove('is-dragging'); };
+            stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+            // A small tease once the first frames are in: the box half-opens and settles back, until someone touches it.
+            if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              const go = () => { const t0 = performance.now(); const step = t => {
+                if (touched) return; const p = Math.min(1, (t - t0) / 1800);
+                show(Math.sin(p * Math.PI) * 14); if (p < 1) requestAnimationFrame(step); };
+                requestAnimationFrame(step); };
+              Promise.all(frames.slice(0, 15).map(im => im.decode().catch(() => {}))).then(() => setTimeout(go, 600));
+            }
+          })();
+          </script>
           <div class="torana-overlay" aria-hidden="true"></div>
           <div class="hero-tag">Concept render · Katha 01</div>
           <svg class="hero-corner-motif tr" aria-hidden="true" style="color:var(--marigold)"><use href="#m-sun"/></svg>
