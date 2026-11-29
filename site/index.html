@@ -71,6 +71,61 @@
   .toast svg{width:18px;height:18px;color:var(--marigold)}
   @keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
   [hidden]{display:none !important}
+
+  /* Hero: drag to open the box */
+  .open-stage{cursor:grab;touch-action:pan-y;user-select:none}
+  .open-stage.is-dragging{cursor:grabbing}
+  .open-hint{position:absolute;left:50%;bottom:64px;translate:-50% 0;margin:0;white-space:nowrap;
+    background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:999px;box-shadow:3px 3px 0 var(--ink);
+    font:700 13px/1 var(--font-body);padding:9px 14px;transition:opacity .3s}
+  .open-hint.is-gone{opacity:0}
+  .open-wheel{position:absolute;left:18px;right:18px;bottom:18px;display:block}
+  .open-wheel input{width:100%;margin:0;appearance:none;-webkit-appearance:none;height:12px;background:var(--paper);
+    border:2px solid var(--ink);border-radius:999px;cursor:pointer}
+  .open-wheel input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--ink);
+    background:url("assets/open-wheel.svg") center/100% no-repeat,var(--terracotta);box-shadow:2px 2px 0 var(--ink);transform:rotate(var(--spin,0deg))}
+  .open-wheel input::-moz-range-thumb{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);
+    background:url("assets/open-wheel.svg") center/100% no-repeat,var(--terracotta);box-shadow:2px 2px 0 var(--ink)}
+  .open-wheel input:focus-visible{outline:3px solid var(--marigold);outline-offset:3px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* How it works */
+  .how-grid{list-style:none;padding:0;margin:40px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:22px;counter-reset:none}
+  .how-step{position:relative;background:var(--card,#FBF6EB);border:var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-hard);padding:20px 20px 22px;transition:transform .18s ease,box-shadow .18s ease}
+  .how-step:nth-child(odd){rotate:-.6deg}.how-step:nth-child(even){rotate:.6deg}
+  .how-step:hover{transform:translate(-3px,-3px);box-shadow:7px 7px 0 var(--ink)}
+  .how-step img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--paper-deep);border:2px solid var(--ink);border-radius:10px;padding:10px;margin-bottom:14px}
+  .how-step h3{font-family:var(--font-display);font-weight:800;font-size:22px;margin:0 0 6px}
+  .how-step p{margin:0;font-size:15px;color:var(--fg2)}
+  .how-n{position:absolute;top:-14px;left:16px;background:var(--terracotta);color:var(--paper);border:2px solid var(--ink);border-radius:999px;font:700 12px/1 var(--font-body);letter-spacing:.12em;padding:6px 10px}
+  @media (max-width:960px){.how-grid{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:520px){.how-grid{grid-template-columns:1fr}.how-step{rotate:none!important}}
+
+  /* NITI */
+  .niti-card{display:grid;grid-template-columns:1.1fr 1fr;gap:36px;align-items:center;background:var(--indigo);color:var(--paper);border:var(--border);border-radius:var(--radius-lg);box-shadow:8px 8px 0 var(--marigold);padding:44px}
+  .niti-card .eyebrow{color:var(--marigold)}
+  .niti-card .h-display{color:var(--paper)}
+  .niti-facts{list-style:none;padding:0;margin:20px 0 0;display:flex;flex-direction:column;gap:12px}
+  .niti-facts li{padding-left:22px;position:relative;line-height:1.5}
+  .niti-facts li::before{content:"";position:absolute;left:0;top:.5em;width:10px;height:10px;background:var(--marigold);border:1.5px solid var(--paper);rotate:45deg}
+  .niti-rounds{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .round{background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-top:10px solid var(--c);border-radius:14px;padding:16px;box-shadow:4px 4px 0 var(--ink);transition:transform .18s ease}
+  .round:hover{transform:rotate(-1.5deg) translateY(-4px)}
+  .round b{font-family:var(--font-display);font-size:24px;font-weight:800;display:block}
+  .round span{font-family:var(--font-story);font-style:italic;color:var(--fg2);font-size:15px}
+  .round p{margin:8px 0 0;font-size:14px;line-height:1.45}
+  @media (max-width:860px){.niti-card{grid-template-columns:1fr;padding:28px 22px}}
+  @media (max-width:420px){.niti-rounds{grid-template-columns:1fr}}
+
+  /* Where it stands */
+  .status-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center}
+  .status-list{list-style:none;padding:24px;margin:0;background:var(--card,#FBF6EB);border:var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-hard);display:flex;flex-direction:column;gap:12px}
+  .status-list li{display:flex;gap:12px;align-items:flex-start;font-size:16px}
+  .status-list li::before{content:"";flex:none;width:20px;height:20px;margin-top:2px;border:2px solid var(--ink);border-radius:6px}
+  .status-list li.done::before{background:var(--neem);box-shadow:inset 0 0 0 3px var(--card,#FBF6EB)}
+  .status-list li.done{color:var(--fg2)}
+  @media (max-width:860px){.status-grid{grid-template-columns:1fr}}
+  @media (prefers-reduced-motion:reduce){.how-step,.round{transition:none}}
 </style>
 
 <!-- Three.js for the scroll-driven 3D cast -->
@@ -149,7 +204,8 @@
       <ul class="nav-links">
         <li><a class="nav-link" href="#cast">The cast</a></li>
         <li><a class="nav-link" href="#kits">Katha kits</a></li>
-        <li><a class="nav-link" href="#studio">The studio</a></li>
+        <li><a class="nav-link" href="#how">How it works</a></li>
+        <li><a class="nav-link" href="#niti">NITI</a></li>
         <li><a class="nav-link" href="#letter">Sunday letter</a></li>
       </ul>
     </nav>
@@ -185,16 +241,54 @@
           </div>
 
           <div class="hero-trust">
-            <span><span class="dot"></span> Ages 7+</span>
+            <span><span class="dot"></span> Ages 9+</span>
             <span><span class="dot"></span> Hand-sculpted in Mumbai</span>
             <span><span class="dot"></span> One kit, one story, one rainy afternoon</span>
           </div>
         </div>
 
-        <div class="hero-stage">
-          <img class="photo" src="assets/chanakya-hero.jpg" alt="Stop-motion Chanakya figure on a tabletop village set." />
+        <div class="hero-stage open-stage" id="open-stage">
+          <img class="photo" id="open-img" src="assets/kit/open/f_00.jpg" alt="Concept render of the ratha box. Drag across it, or use the wheel slider, to open the box: the drawers slide out, the arch rises and the clay Chanakya stands inside." draggable="false" />
+          <p class="open-hint" id="open-hint" aria-hidden="true"><span class="bob">←</span> Drag to open the box <span class="bob">→</span></p>
+          <label class="open-wheel">
+            <span class="sr-only">Open the box</span>
+            <input type="range" id="open-range" min="0" max="59" value="0" step="1" />
+          </label>
+          <script>
+          (() => {
+            const OPEN_FRAMES = 60;  // frames in assets/kit/open/, made by tools/export-kit-images.py
+            const stage = document.getElementById('open-stage'), img = document.getElementById('open-img');
+            const range = document.getElementById('open-range'), hint = document.getElementById('open-hint');
+            const src = i => `assets/kit/open/f_${String(i).padStart(2, '0')}.jpg`;
+            const frames = Array.from({ length: OPEN_FRAMES }, (_, i) => { const im = new Image(); im.src = src(i); return im; });
+            let cur = 0, touched = false;
+            const show = i => {
+              i = Math.max(0, Math.min(OPEN_FRAMES - 1, Math.round(i)));
+              if (i === cur || !frames[i].complete) return;  // skip frames still loading
+              cur = i; img.src = frames[i].src; range.value = i; range.style.setProperty('--spin', i * 14 + 'deg');
+            };
+            const used = () => { if (!touched) { touched = true; hint.classList.add('is-gone'); } };
+            range.addEventListener('input', () => { used(); show(+range.value); });
+            let x0 = null, f0 = 0;
+            stage.addEventListener('pointerdown', e => {
+              if (e.target === range) return;
+              x0 = e.clientX; f0 = cur; used(); stage.classList.add('is-dragging'); stage.setPointerCapture(e.pointerId);
+            });
+            stage.addEventListener('pointermove', e => { if (x0 !== null) show(f0 + (e.clientX - x0) / stage.clientWidth * OPEN_FRAMES * 1.3); });
+            const end = () => { x0 = null; stage.classList.remove('is-dragging'); };
+            stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+            // A small tease once the first frames are in: the box half-opens and settles back, until someone touches it.
+            if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+              const go = () => { const t0 = performance.now(); const step = t => {
+                if (touched) return; const p = Math.min(1, (t - t0) / 1800);
+                show(Math.sin(p * Math.PI) * 14); if (p < 1) requestAnimationFrame(step); };
+                requestAnimationFrame(step); };
+              Promise.all(frames.slice(0, 15).map(im => im.decode().catch(() => {}))).then(() => setTimeout(go, 600));
+            }
+          })();
+          </script>
           <div class="torana-overlay" aria-hidden="true"></div>
-          <div class="hero-tag">Katha kit · 01</div>
+          <div class="hero-tag">Concept render · Katha 01</div>
           <svg class="hero-corner-motif tr" aria-hidden="true" style="color:var(--marigold)"><use href="#m-sun"/></svg>
           <svg class="hero-corner-motif bl" aria-hidden="true" style="color:var(--terracotta)"><use href="#m-buti"/></svg>
         </div>
@@ -249,52 +343,45 @@
 
         <article class="kit reveal">
           <div class="kit-thumb" style="background:#F0D5CA">
-            <span class="chip">In stock</span>
-            <img src="assets/chanakya-hero.jpg" alt="Chanakya kit" style="object-position:50% 35%" />
+            <span class="chip">Render · prototype next</span>
+            <img src="assets/kit/kit-chanakya.jpg" alt="Concept render of Chanakya’s Kit of Wit: the ratha box with the clay Chanakya in its arch." />
           </div>
           <div class="kit-body">
             <div class="kit-tag">Katha kit · 01</div>
             <h3 class="h-display">Chanakya’s <span class="mark-italic">Kit of Wit</span></h3>
-            <p>Sculpt the strategist who out-thought an empire. Wire armature, sun-dried clay, a tiny red dhoti — and the tale that built Pataliputra.</p>
+            <p>Sculpt the strategist who out-thought an empire. Wire armature, clay that never dries, a hand-cut dhoti — and the tale that built Pataliputra.</p>
             <div class="kit-foot">
-              <span class="kit-price">₹ 1,480</span>
-              <button type="button" class="btn" style="padding:8px 14px;font-size:14px" onclick="addToCart('Chanakya’s Kit of Wit', 1480, 'var(--terracotta)')">Open the box</button>
+              <span class="kit-price" style="font-size:15px">Price after the prototype</span>
+              <a href="#letter" class="btn" style="padding:8px 14px;font-size:14px">Join the waitlist</a>
             </div>
           </div>
         </article>
 
         <article class="kit reveal">
           <div class="kit-thumb" style="background:#F0E0CA">
-            <span class="chip" style="background:var(--neem);color:var(--paper)">New</span>
-            <span class="character">
-              <svg width="100%" height="100%" viewBox="0 0 200 200" style="position:absolute;inset:0;color:var(--terracotta)">
-                <use href="#m-buti" width="200" height="200"/>
-              </svg>
-              <span style="position:relative;z-index:2;background:rgba(244,236,221,0.85);padding:6px 10px;border:1.5px solid var(--ink);border-radius:8px">Tenali Rama photo</span>
-            </span>
+            <span class="chip" style="background:var(--neem);color:var(--paper)">Render · draft</span>
+            <img src="assets/kit/kit-tenali.jpg" alt="Concept render of Tenali’s Kit of Mischief: the ratha box in neem green with the clay Tenali in its arch." />
           </div>
           <div class="kit-body">
             <div class="kit-tag">Katha kit · 02</div>
             <h3 class="h-display">Tenali’s <span class="mark-italic">Kit of Mischief</span></h3>
-            <p>The jester who out-foxed a king. Wax shikha, a grin you sculpt with your thumb, and three of his sharpest tales packed in the box.</p>
+            <p>The jester-poet who made a king laugh and think. A grin you sculpt with your thumb, and eight shot cards for his first film.</p>
             <div class="kit-foot">
-              <span class="kit-price">₹ 1,480</span>
-              <button type="button" class="btn btn--marigold" style="padding:8px 14px;font-size:14px" onclick="addToCart('Tenali’s Kit of Mischief', 1480, 'var(--marigold)')">Open the box</button>
+              <span class="kit-price" style="color:var(--ink-45)">₹ 1,480</span>
+              <a href="#letter" class="btn btn--marigold" style="padding:8px 14px;font-size:14px">Tell me first</a>
             </div>
           </div>
         </article>
 
         <article class="kit reveal">
           <div class="kit-thumb" style="background:#E0D9C7">
-            <span class="chip" style="background:var(--paper);color:var(--maroon);border-color:var(--maroon)">Soon</span>
-            <span class="character">
-              <svg width="120" height="120" style="color:var(--indigo)"><use href="#m-diamond"/></svg>
-            </span>
+            <span class="chip" style="background:var(--paper);color:var(--maroon);border-color:var(--maroon)">Render · draft</span>
+            <img src="assets/kit/kit-vikram-betal.jpg" alt="Concept render of Vikram and Betal’s Kit of Riddles: the ratha box in maroon with the clay King Vikram in its arch." />
           </div>
           <div class="kit-body">
             <div class="kit-tag">Katha kit · 03</div>
-            <h3 class="h-display">Birbal’s <span class="mark-italic">Kit of Cleverness</span></h3>
-            <p>The wit of Akbar’s court — turban, smirk, a courtroom that folds flat. Drops at the next Sunday letter; the waitlist is the way in.</p>
+            <h3 class="h-display">Vikram and Betal’s <span class="mark-italic">Kit of Riddles</span></h3>
+            <p>A king, a spirit on his back and twenty-five tales by moonlight, all but the last ending in a riddle. The waitlist is the way in.</p>
             <div class="kit-foot">
               <span class="kit-price" style="color:var(--ink-45)">₹ 1,480</span>
               <a href="#letter" class="btn btn--ink" style="padding:8px 14px;font-size:14px">Tell me first</a>
@@ -307,11 +394,85 @@
   </section>
 
   <!-- ============================================================
+       HOW IT WORKS — the user flow, same words and drawings as the pitch deck
+  ============================================================ -->
+  <section id="how" class="how">
+    <div class="wrap">
+      <div class="reveal" style="max-width:720px">
+        <span class="eyebrow">Chapter IV · one box, three lives</span>
+        <h2 class="h-display" style="margin-top:14px">From the shop shelf to the <span class="mark-italic">home shelf</span>.</h2>
+        <p class="lead" style="margin-top:14px">Build him. Shoot him. Keep him. The box opens into his stage, the drawers give every piece a home, and a punch-out stand turns any phone into a stop-motion camera.</p>
+      </div>
+      <ol class="how-grid">
+        <li class="how-step reveal"><span class="how-n">01</span><img src="assets/flow/setup-1.svg" alt="" loading="lazy"><h3>Shop</h3><p>Through the window, a bare wire skeleton: “Hello. I am Chanakya. Build me.”</p></li>
+        <li class="how-step reveal"><span class="how-n">02</span><img src="assets/flow/setup-3.svg" alt="" loading="lazy"><h3>Unbox</h3><p>Tear the band, lift the canopy, pull both wheels. Two drawers slide out.</p></li>
+        <li class="how-step reveal"><span class="how-n">03</span><img src="assets/flow/setup-6.svg" alt="" loading="lazy"><h3>Set up</h3><p>The canopy pops into a tall arch on four long pegs. No glue, no scissors.</p></li>
+        <li class="how-step reveal"><span class="how-n">04</span><img src="assets/flow/build-7.svg" alt="" loading="lazy"><h3>Build</h3><p>Seven picture steps: skeleton, foil, skin, face, feet, cloth, then the Chanakya details.</p></li>
+        <li class="how-step reveal"><span class="how-n">05</span><img src="assets/flow/camera.svg" alt="" loading="lazy"><h3>Shoot</h3><p>Pegs hold his feet. The phone sits on an upturned drawer. Eight cards, a 16-second film.</p></li>
+        <li class="how-step reveal"><span class="how-n">06</span><img src="assets/flow/film-share.svg" alt="" loading="lazy"><h3>Share</h3><p>A grown-up posts the film from their own account. Hands and puppets only, never faces.</p></li>
+        <li class="how-step reveal"><span class="how-n">07</span><img src="assets/flow/keep.svg" alt="" loading="lazy"><h3>Keep</h3><p>Window back in. The ratha is now his display case.</p></li>
+        <li class="how-step reveal"><span class="how-n">08</span><img src="assets/flow/niti-table.svg" alt="" loading="lazy"><h3>Play</h3><p>NITI, the card game in the drawer. Your puppet sits at the head of the table.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       NITI — the card game in the drawer
+  ============================================================ -->
+  <section id="niti" class="niti">
+    <div class="wrap">
+      <div class="niti-card reveal">
+        <div class="niti-copy">
+          <span class="eyebrow">Chapter V · the game in the drawer</span>
+          <h2 class="h-display" style="margin:14px 0 6px">NITI. <span class="mark-italic">The right way to act.</span></h2>
+          <p>A family card game. Every card asks for a choice, and every choice has a price the whole country pays.</p>
+          <ul class="niti-facts">
+            <li><strong>A child is the Overseer.</strong> They wear Chanakya’s badge, read every card aloud and judge. They win only if the country prospers.</li>
+            <li><strong>3 to 12 players,</strong> best at 4 to 6. 100 cards, each with a side for a child and a side for the grown-ups.</li>
+            <li><strong>One bead on a track from 0 to 20.</strong> Below 7 the country falls; at 15 it prospers.</li>
+          </ul>
+        </div>
+        <div class="niti-rounds">
+          <div class="round" style="--c:var(--terracotta)"><b>Saam</b><span>words</span><p>Win one other player to your side before a decision locks.</p></div>
+          <div class="round" style="--c:var(--marigold)"><b>Daam</b><span>gifts</span><p>Tokens become money. Every secret offer is revealed in the end.</p></div>
+          <div class="round" style="--c:var(--maroon)"><b>Dand</b><span>consequence</span><p>Every decision carries a printed punishment as well as a reward.</p></div>
+          <div class="round" style="--c:var(--neem)"><b>Bhed</b><span>the crack</span><p>The Overseer secretly splits the table. Division costs the country.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       WHERE IT STANDS — honest status
+  ============================================================ -->
+  <section id="status" class="status">
+    <div class="wrap">
+      <div class="status-grid reveal">
+        <div>
+          <span class="eyebrow">Where it stands</span>
+          <h2 class="h-display" style="margin-top:14px">Designed on paper. <span class="mark-italic">The first box gets cut next.</span></h2>
+          <p class="lead" style="margin-top:14px">Every picture on this page is a render of a box that is not built yet. When the first one is cut, built and timed by a nine-year-old, you will see real hands here. The letter tells you first.</p>
+          <a href="#letter" class="btn btn--shadow" style="margin-top:22px">Tell me when it’s real <span class="arrow">→</span></a>
+        </div>
+        <ul class="status-list">
+          <li class="done">Full-size dielines for three kits</li>
+          <li class="done">A 24-page picture manual</li>
+          <li class="done">NITI: all 100 cards and the rulebook</li>
+          <li>Cut and build prototype 1</li>
+          <li>A 9 to 12-year-old builds it while we stay silent</li>
+          <li>Play-test NITI with a family</li>
+          <li>Safety certification before the first sale</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
        STORY BAND — quote on indigo
   ============================================================ -->
   <section class="story-band" id="studio">
     <div class="wrap-narrow">
-      <span class="eyebrow">Chapter IV · the studio</span>
+      <span class="eyebrow">Chapter VI · the studio</span>
       <p class="quote reveal">
         “We don’t teach folk tales. We hand you the <span class="mark">clay</span>, and the tale shows up under your thumb.”
       </p>
@@ -561,12 +722,12 @@ const CHARACTERS = [
     name: 'Chanakya', nameHTML: '<em>Chanakya</em>', sub: 'The strategist',
     url: 'assets/models/chanakya.glb', yaw: 0, accent: 0xC24E3A,
     kitNo: '01', kitName: 'Chanakya’s Kit of Wit', price: 1480,
-    swatch: 'var(--terracotta)', available: true, btnClass: '',
-    tags: ['Ages 7+', 'Wire + clay', '≈ 2 hrs'],
+    swatch: 'var(--terracotta)', available: false, btnClass: '',
+    tags: ['Ages 9+', 'Wire + clay', 'Prototype next'],
     captions: [
       { at: 0.00, text: 'The face that out-thought an empire.' },
       { at: 0.33, text: 'Hand-sculpted — every fold of the dhoti.' },
-      { at: 0.66, text: 'The shikha is knotted at the back by hand.' },
+      { at: 0.66, text: 'The shikha hangs loose, the way the legend tells it.' },
       { at: 0.92, text: 'A twisted-wire armature holds every pose.' },
     ],
   },
@@ -574,26 +735,13 @@ const CHARACTERS = [
     name: 'Tenali Rama', nameHTML: '<em>Tenali</em> Rama', sub: 'The jester-philosopher',
     url: 'assets/models/tenali.glb', yaw: 0, accent: 0xE8A33D,
     kitNo: '02', kitName: 'Tenali’s Kit of Mischief', price: 1480,
-    swatch: 'var(--marigold)', available: true, btnClass: 'btn--marigold',
-    tags: ['Ages 7+', 'Wax + paint', '≈ 2 hrs'],
+    swatch: 'var(--marigold)', available: false, btnClass: 'btn--marigold',
+    tags: ['Ages 9+', 'Wire + clay', 'Draft'],
     captions: [
       { at: 0.00, text: 'Wisdom wrapped in a wide grin.' },
       { at: 0.33, text: 'A face you’ll learn to sculpt with one thumb.' },
-      { at: 0.66, text: 'Wax shikha, painted moustache, all in the box.' },
-      { at: 0.92, text: 'Three of his sharpest tales packed alongside.' },
-    ],
-  },
-  {
-    name: 'Birbal', nameHTML: '<em>Birbal</em>', sub: 'The courtier of clever answers',
-    url: 'assets/models/birbal.glb', yaw: 0, accent: 0x2E3A59,
-    kitNo: '03', kitName: 'Birbal’s Kit of Cleverness', price: 1480,
-    swatch: 'var(--indigo)', available: false, btnClass: 'btn--ink',
-    tags: ['Ages 7+', 'Cloth + clay', 'Drops soon'],
-    captions: [
-      { at: 0.00, text: 'The wit that kept Akbar’s court honest.' },
-      { at: 0.33, text: 'Turban folded by hand, smirk and all.' },
-      { at: 0.66, text: 'A courtroom that folds flat into the box.' },
-      { at: 0.92, text: 'Nine riddles, one quick courtier, packed alongside.' },
+      { at: 0.66, text: 'A grin and a moustache you shape yourself.' },
+      { at: 0.92, text: 'Eight shot cards for his first film.' },
     ],
   },
 ];
