@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Site Editor — Folk with Folks</title>
+<!-- Served by tools/site-editor/server.py at http://localhost:8010/__editor/ . Not part of the website. -->
+<link rel="stylesheet" href="/colors_and_type.css" />
+<style>
+:root{ --panel-w:380px; --bar-h:54px; }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:13.5px}
+button,input,select,textarea{font:inherit;color:inherit}
+.bar{height:var(--bar-h);display:flex;align-items:center;gap:7px;padding:0 10px;border-bottom:2px solid var(--ink);background:var(--card,#FBF6EB);overflow-x:auto;white-space:nowrap}
+.bar h1{font-family:var(--font-display);font-size:16px;margin:0 4px 0 0}
+.btn{border:2px solid var(--ink);background:var(--paper);border-radius:999px;padding:5px 11px;font-weight:700;font-size:12.5px;cursor:pointer;line-height:1.3}
+.btn.ink{background:var(--ink);color:var(--paper)}
+.btn.terra{background:var(--terracotta);color:var(--paper)}
+.btn.neem{background:var(--neem);color:var(--paper)}
+.btn.sm{padding:3px 9px;font-size:12px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn[aria-pressed="true"]{background:var(--marigold)}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden}
+.seg button{border:none;background:var(--paper);padding:5px 9px;font-weight:700;font-size:12px;cursor:pointer;border-right:1px solid rgba(42,36,31,.25)}
+.seg button:last-child{border-right:none}
+.seg button[aria-pressed="true"]{background:var(--marigold)}
+select.btn{padding:5px 8px}
+.badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:999px;background:var(--marigold);color:var(--ink);font-size:11px;margin-left:4px}
+.spacer{flex:1}
+.main{display:flex;height:calc(100% - var(--bar-h))}
+.stage{flex:1;overflow:auto;background:var(--paper-deep);display:flex;justify-content:center;padding:12px}
+.stage iframe{border:2px solid var(--ink);border-radius:10px;background:var(--paper);width:100%;height:100%;box-shadow:4px 4px 0 var(--ink);flex:none;transition:width .2s}
+.panel{width:var(--panel-w);flex:none;border-left:2px solid var(--ink);background:var(--card,#FBF6EB);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:2px solid var(--ink)}
+.tabs button{flex:1;border:none;background:none;padding:9px 2px;font-weight:700;font-size:12px;cursor:pointer;border-right:1px solid rgba(42,36,31,.2)}
+.tabs button:last-child{border-right:none}
+.tabs button[aria-selected="true"]{background:var(--marigold)}
+.tabpane{flex:1;overflow:auto;padding:12px;display:none}
+.tabpane.on{display:block}
+details{border:1.5px solid rgba(42,36,31,.25);border-radius:10px;margin-bottom:8px;background:var(--paper)}
+summary{cursor:pointer;padding:8px 10px;font-weight:700;font-family:var(--font-display);font-size:13px;list-style:none}
+summary::before{content:"▸ ";color:var(--terracotta)}
+details[open] summary::before{content:"▾ "}
+.dbody{padding:2px 10px 10px}
+.muted{color:rgba(42,36,31,.55);font-size:12px;margin:4px 0 8px}
+.warn{background:#F6DDD4;border:1.5px solid var(--maroon);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--maroon);margin:8px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.f{display:flex;flex-direction:column;gap:2px;min-width:0}
+.f label{font-weight:700;font-size:11px;color:rgba(42,36,31,.75)}
+.f input,.f select,.f textarea,.txt{border:1.5px solid var(--ink);border-radius:7px;padding:4px 6px;background:#fff;width:100%;min-width:0;font-size:12.5px}
+.f input::placeholder{color:rgba(42,36,31,.35)}
+textarea.code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;width:100%;border:1.5px solid var(--ink);border-radius:7px;padding:6px}
+.crumb{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:var(--paper-deep);border-radius:6px;padding:4px 7px;word-break:break-all;margin-bottom:8px}
+.acts{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.swatches{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid var(--ink);cursor:pointer;padding:0}
+.sw.none{background:repeating-linear-gradient(45deg,#fff 0 4px,#ddd 4px 8px)}
+input[type=color]{width:30px;height:24px;padding:0;border:2px solid var(--ink);border-radius:6px;background:none;cursor:pointer}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:8px}
+.tile{border:1.5px solid var(--ink);border-radius:8px;background:var(--paper);cursor:grab;overflow:hidden}
+.tile img,.tile .vid{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--paper-deep)}
+.tile .vid{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;color:rgba(42,36,31,.6)}
+.tile .nm{font-size:10px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.layer{padding:3px 6px;border-radius:5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.layer:hover{background:var(--paper-deep)}
+.layer.on{background:var(--marigold)}
+.layer b{font-family:ui-monospace,Consolas,monospace;font-weight:600;font-size:11px;color:var(--maroon)}
+.layer span{color:rgba(42,36,31,.55)}
+.vrow{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(42,36,31,.15)}
+.vrow small{color:rgba(42,36,31,.55);display:block}
+.pill{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;border:1.5px solid var(--ink);background:var(--neem);color:var(--paper)}
+.fontrow{padding:7px;border-bottom:1px solid rgba(42,36,31,.15)}
+.fontrow .fam{font-size:11px;color:rgba(42,36,31,.55)}
+.fontrow .pv{font-size:19px;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.toast{position:fixed;bottom:16px;left:50%;translate:-50% 0;background:var(--ink);color:var(--paper);padding:9px 15px;border-radius:10px;font-weight:600;display:none;z-index:30;max-width:80vw;white-space:pre-line}
+.toast.on{display:block}
+.modal{position:fixed;inset:0;background:rgba(42,36,31,.55);display:none;align-items:center;justify-content:center;z-index:20}
+.modal.on{display:flex}
+.modal .box{background:var(--card,#FBF6EB);border:2px solid var(--ink);border-radius:14px;box-shadow:6px 6px 0 var(--ink);padding:18px;width:min(640px,92vw);max-height:86vh;overflow:auto}
+.modal h2{font-family:var(--font-display);margin:0 0 8px;font-size:19px}
+.modal pre{white-space:pre-wrap;font-size:11.5px;background:var(--paper-deep);border-radius:8px;padding:8px;max-height:200px;overflow:auto}
+kbd{font-family:ui-monospace,Consolas,monospace;font-size:10.5px;border:1px solid rgba(42,36,31,.4);border-radius:4px;padding:0 4px;background:#fff}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <h1>Site Editor</h1>
+  <select class="btn" id="page" aria-label="Page"></select>
+  <div class="seg" role="group" aria-label="Mode"><button id="m-edit" aria-pressed="true">Edit</button><button id="m-prev" aria-pressed="false">Preview</button></div>
+  <div class="seg" role="group" aria-label="Screen width"><button data-vp="100%" aria-pressed="true">Desktop</button><button data-vp="820px" aria-pressed="false">Tablet</button><button data-vp="390px" aria-pressed="false">Phone</button></div>
+  <button class="btn" id="undo" disabled title="Ctrl+Z">Undo</button>
+  <button class="btn" id="redo" disabled title="Ctrl+Y">Redo</button>
+  <button class="btn" id="reload">Reload</button>
+  <span class="spacer"></span>
+  <input class="txt" id="save-label" placeholder="Name this version (optional)" style="width:190px" />
+  <button class="btn terra" id="save" disabled title="Ctrl+S">Save</button>
+  <button class="btn neem" id="golive">Go live<span class="badge" id="unpub" hidden>0</span></button>
+</div>
+
+<div class="main">
+  <div class="stage" id="stage"><iframe id="canvas" title="Page being edited"></iframe></div>
+  <aside class="panel">
+    <div class="tabs" role="tablist">
+      <button aria-selected="true" data-tab="inspect">Inspect</button>
+      <button aria-selected="false" data-tab="layers">Layers</button>
+      <button aria-selected="false" data-tab="library">Library</button>
+      <button aria-selected="false" data-tab="fonts">Fonts</button>
+      <button aria-selected="false" data-tab="versions">Versions</button>
+    </div>
+    <div class="tabpane on" id="tab-inspect"></div>
+    <div class="tabpane" id="tab-layers">
+      <input class="txt" id="layer-filter" placeholder="Find an element…" />
+      <div id="layer-list" style="margin-top:8px"></div>
+    </div>
+    <div class="tabpane" id="tab-library">
+      <div class="row"><select class="btn" id="lib-root" style="flex:1"></select><button class="btn" id="lib-scan">Scan</button></div>
+      <input class="txt" id="lib-filter" placeholder="Filter by name…" style="margin-top:8px" />
+      <p class="muted" id="lib-count">Pick a folder and press Scan. Then drag a picture onto the page: onto an image it replaces it, onto anything else it becomes its background. Click a picture to replace the selected image, or to insert it after the selection. You can also drag files straight from Windows Explorer.</p>
+      <div class="thumbs" id="lib-grid"></div>
+    </div>
+    <div class="tabpane" id="tab-fonts">
+      <details open><summary>Brand fonts (saved on the site)</summary><div class="dbody" id="brand-fonts"></div></details>
+      <details open><summary>Fonts on this PC (preview only)</summary><div class="dbody">
+        <p class="muted">Windows fonts aren't licensed to be served from a public website, so these stay a preview. "Try" puts one on the selected element until you reload. Handy for choosing the Devanagari font.</p>
+        <input class="txt" id="font-sample" value="Tales you can hold. कथा जो हाथ में आए।" />
+        <input class="txt" id="font-filter" placeholder="Filter fonts…" style="margin-top:6px" />
+        <div class="row" style="margin-top:6px"><button class="btn" id="font-load">Load my PC fonts</button></div>
+        <div id="font-list" style="margin-top:6px"></div>
+      </div></details>
+    </div>
+    <div class="tabpane" id="tab-versions">
+      <p class="muted">Every Save keeps a version. Opening one loads it into the editor; nothing changes on disk until you Save, and nothing goes live until you press Go live.</p>
+      <details open><summary>Saved versions of this page</summary><div class="dbody" id="v-saved"></div></details>
+      <details><summary>Live history (from GitHub)</summary><div class="dbody" id="v-live"></div></details>
+    </div>
+  </aside>
+</div>
+
+<div class="modal" id="modal"><div class="box" id="modal-box"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+// ================================================================ constants
+const BRAND_COLORS = [["Ink","--ink"],["Paper","--paper"],["Paper deep","--paper-deep"],["Card","--card"],["Terracotta","--terracotta"],["Marigold","--marigold"],["Indigo","--indigo"],["Neem","--neem"],["Maroon","--maroon"]];
+const BRAND_FONTS = [["Display · Bricolage Grotesque","var(--font-display)"],["Story · Fraunces","var(--font-story)"],["Body · Hanken Grotesk","var(--font-body)"]];
+const SHADOWS = [["None","none"],["Small ink","3px 3px 0 var(--ink)"],["Brand ink","5px 5px 0 0 var(--ink)"],["Big marigold","8px 8px 0 var(--marigold)"],["Big terracotta","8px 8px 0 var(--terracotta)"]];
+const LEN = /^(width|height|max-width|min-width|max-height|min-height|margin.*|padding.*|top|right|bottom|left|gap|row-gap|column-gap|font-size|letter-spacing|border-width|border-radius|outline-offset)$/;
+const IMG = /\.(jpe?g|png|webp|gif|svg|avif)$/i, VID = /\.(mp4|webm|mov)$/i;
+const UTIL_CSS = "@media (max-width:720px){.fwf-hide-phone{display:none!important}}@media (min-width:721px){.fwf-hide-desktop{display:none!important}}";
+const INSERTS = {
+  heading: '<h2 class="h-display">New heading</h2>',
+  paragraph: '<p>New paragraph. Click it to type.</p>',
+  button: '<a class="btn" href="#">New button</a>',
+  image: () => `<img src="${relFromPage("assets/fwf-symbol.svg")}" alt="" style="max-width:100%;display:block" />`,
+  video: '<video controls playsinline style="max-width:100%;display:block"></video>',
+  divider: '<hr style="border:none;border-top:2px solid var(--ink);margin:24px 0" />',
+  spacer: '<div style="height:40px"></div>',
+  box: '<div style="border:2px solid var(--ink);border-radius:14px;padding:20px;background:var(--card)"><p>New box</p></div>',
+  columns: '<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px"><div><p>Left column</p></div><div><p>Right column</p></div></div>',
+  section: '<section><div class="wrap"><span class="eyebrow">New section</span><h2 class="h-display">A new section</h2><p>Write something here.</p></div></section>',
+};
+
+// ================================================================ state + helpers
+const $ = s => document.querySelector(s);
+const frame = $("#canvas");
+let page = "index.html", srcDoc = null, live = null, sel = null, maxId = 0, editMode = true, dirty = false;
+let undoStack = [], redoStack = [], pcFonts = [];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+const norm = s => (s || "").replace(/\s+/g, " ").trim();
+const toast = (m, ms = 2800) => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), ms); };
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { "X-FWF-Editor": "1", ...(opts.json ? { "Content-Type": "application/json" } : {}), ...(opts.headers || {}) }, body: opts.json ? JSON.stringify(opts.json) : opts.body });
+  const j = await r.json().catch(() => ({ error: "The editor server didn't answer. Is it still running?" }));
+  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  return j;
+}
+function setDirty(v) { dirty = v; $("#save").disabled = !dirty; document.title = (dirty ? "• " : "") + "Site Editor — Folk with Folks"; }
+window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+const relFromPage = sitePath => "../".repeat(page.split("/").length - 1) + sitePath;
+const idOf = el => el && el.dataset ? el.dataset.fwfId : null;
+const srcOf = el => idOf(el) ? srcDoc.querySelector(`[data-fwf-id="${idOf(el)}"]`) : null;
+const liveOf = id => live && live.querySelector(`[data-fwf-id="${id}"]`);
+function tag(rootEl) { if (rootEl.setAttribute && rootEl.tagName !== "HTML") rootEl.setAttribute("data-fwf-id", ++maxId); rootEl.querySelectorAll("*").forEach(el => el.setAttribute("data-fwf-id", ++maxId)); }
+
+// ================================================================ load / render / history
+async function loadPages() {
+  try { const { pages } = await api("/__api/pages"); $("#page").innerHTML = pages.map(p => `<option ${p === page ? "selected" : ""}>${esc(p)}</option>`).join("") + `<option value="__new">+ New page from this one…</option>`; }
+  catch (e) { toast(e.message); }
+}
+$("#page").onchange = async e => {
+  const v = e.target.value;
+  if (v === "__new") { e.target.value = page; return newPage(); }
+  if (dirty && !confirm(`Unsaved changes on ${page} will be lost. Switch page?`)) { e.target.value = page; return; }
+  page = v; await load();
+};
+async function load(html) {
+  if (html === undefined) {
+    const r = await fetch("/" + page + "?_=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return toast("Couldn't load " + page);
+    html = await r.text();
+  }
+  srcDoc = new DOMParser().parseFromString(html, "text/html");
+  maxId = 0; srcDoc.body.querySelectorAll("*").forEach(el => el.setAttribute("data-fwf-id", ++maxId));
+  srcDoc.body.setAttribute("data-fwf-id", "body");
+  undoStack = []; redoStack = []; syncHistoryBtns();
+  setDirty(false); render(); loadVersions(); refreshStatus();
+}
+function render(keepScroll, reselect) {
+  const y = keepScroll && live ? live.defaultView.scrollY : 0;
+  const doc = srcDoc.cloneNode(true);
+  const base = doc.createElement("base");
+  base.href = new URL("/" + page.replace(/[^/]+$/, ""), location.href).href;
+  doc.head.prepend(base);
+  frame.onload = () => {
+    live = frame.contentDocument; wire();
+    if (y) live.defaultView.scrollTo({ top: y, behavior: "instant" });
+    select(reselect ? liveOf(reselect) : null);
+  };
+  frame.srcdoc = "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
+}
+const snapshotDoc = () => srcDoc.documentElement.innerHTML;
+function pushUndo() { undoStack.push(snapshotDoc()); if (undoStack.length > 100) undoStack.shift(); redoStack = []; syncHistoryBtns(); }
+function syncHistoryBtns() { $("#undo").disabled = !undoStack.length; $("#redo").disabled = !redoStack.length; }
+function restore(state) {
+  const keep = idOf(sel);
+  srcDoc.documentElement.innerHTML = state;
+  maxId = Math.max(0, ...[...srcDoc.querySelectorAll("[data-fwf-id]")].map(e => +e.dataset.fwfId || 0));
+  setDirty(true); syncHistoryBtns(); render(true, keep);
+}
+function undo() { if (!undoStack.length) return; redoStack.push(snapshotDoc()); restore(undoStack.pop()); }
+function redo() { if (!redoStack.length) return; undoStack.push(snapshotDoc()); restore(redoStack.pop()); }
+$("#undo").onclick = undo; $("#redo").onclick = redo;
+$("#reload").onclick = () => { if (!dirty || confirm("Throw away unsaved changes and reload from disk?")) load(); };
+
+// one change = one undo step. structural changes re-render the page; style/attribute changes apply live.
+function change(fn, { rerender = false, reselect } = {}) {
+  pushUndo(); fn(); setDirty(true);
+  if (typeof reselect === "function") reselect = reselect();   // ids of new elements only exist after fn() ran
+  if (rerender) render(true, reselect ?? idOf(sel));
+  else if (sel) drawInspector();
+}
+
+// ================================================================ the edit layer inside the page
+function wire() {
+  const st = live.createElement("style");
+  st.textContent = `[data-fwf-hover]{outline:2px dashed #E8A33D!important;outline-offset:2px}
+    [data-fwf-sel]{outline:3px solid #C24E3A!important;outline-offset:2px}
+    [data-fwf-drop]{outline:4px solid #5C7A4A!important;outline-offset:-4px}
+    .reveal{opacity:1!important;transform:none!important}
+    [contenteditable="true"]{cursor:text;caret-color:#C24E3A}`;
+  live.head.append(st);
+  if (!live.querySelector("style[data-fwf-utils]")) { const u = live.createElement("style"); u.setAttribute("data-fwf-utils", ""); u.textContent = UTIL_CSS; live.head.append(u); }
+  const W = live.defaultView;
+  const guard = e => {
+    if (!editMode) return;
+    if (sel && sel.isContentEditable && sel.contains(e.target)) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.type === "click") select(e.target.closest("[data-fwf-id]"));
+  };
+  ["click", "pointerdown", "mousedown", "submit", "dblclick"].forEach(t => W.addEventListener(t, guard, true));
+  W.addEventListener("mouseover", e => {
+    if (!editMode) return;
+    live.querySelectorAll("[data-fwf-hover]").forEach(x => x.removeAttribute("data-fwf-hover"));
+    const t = e.target.closest("[data-fwf-id]"); if (t && t !== live.body) t.setAttribute("data-fwf-hover", "");
+  }, true);
+  W.addEventListener("dragover", e => {
+    const t = e.target.closest("[data-fwf-id]");
+    live.querySelectorAll("[data-fwf-drop]").forEach(x => x !== t && x.removeAttribute("data-fwf-drop"));
+    e.preventDefault(); e.dataTransfer.dropEffect = t ? "copy" : "none";
+    if (t) t.setAttribute("data-fwf-drop", "");
+  }, true);
+  W.addEventListener("drop", async e => {
+    const t = e.target.closest("[data-fwf-id]");
+    live.querySelectorAll("[data-fwf-drop]").forEach(x => x.removeAttribute("data-fwf-drop"));
+    e.preventDefault(); e.stopPropagation();
+    if (!t) return;
+    try {
+      let path;
+      if (e.dataTransfer.files.length) path = await uploadFile(e.dataTransfer.files[0]);
+      else if (dragItem) path = await importLib(dragItem);
+      if (path) applyMedia(t, path);
+    } catch (err) { toast(err.message, 5000); }
+  }, true);
+  W.addEventListener("keydown", keys, true);
+  live.addEventListener("input", onLiveInput, true);
+  live.addEventListener("paste", e => { if (sel?.isContentEditable) { e.preventDefault(); live.execCommand("insertText", false, e.clipboardData.getData("text/plain")); } }, true);
+}
+
+function isTexty(el) {
+  if (!el || /^(IMG|VIDEO|SVG|CANVAS|IFRAME|INPUT|SELECT|TEXTAREA|SCRIPT|STYLE|USE|HR|BODY|MAIN|SECTION|ARTICLE|HEADER|FOOTER|NAV|UL|OL)$/i.test(el.tagName)) return false;
+  if (!norm(el.textContent)) return false;
+  return [...el.children].every(c => /^(SPAN|EM|STRONG|B|I|A|BR|SMALL|MARK|CODE|SUP|SUB|U|S)$/.test(c.tagName));
+}
+function scriptOwned(el, src) {
+  if (!src) return "A script makes this while the page runs, so it isn't in the file. Select the box around it to edit that.";
+  if (/^(IMG|VIDEO)$/.test(el.tagName) && el.getAttribute("src") !== src.getAttribute("src")) return "A script swaps this picture while the page runs (like the hero's open-the-box frames). Its style and layout are still yours to change.";
+  if (norm(el.textContent) !== norm(src.textContent)) return "A script rewrites this text while the page runs, so typing here won't show. On the homepage that's HERO_COPY in the Tweaks script near the bottom of index.html. Style and layout still work.";
+  return "";
+}
+
+// ================================================================ selection + inspector
+function select(el) {
+  if (sel && sel !== el) { sel.removeAttribute("data-fwf-sel"); if (sel.isContentEditable) sel.removeAttribute("contenteditable"); }
+  sel = el && el !== live?.body ? el : null;
+  if (sel) { sel.setAttribute("data-fwf-sel", ""); if (!$("#tab-layers").classList.contains("on")) showTab("inspect"); }
+  drawInspector(true);
+  if ($("#tab-layers").classList.contains("on")) drawLayers();
+}
+
+const st = (el, p) => el.style.getPropertyValue(p);
+const cs = (el, p) => live.defaultView.getComputedStyle(el).getPropertyValue(p);
+function fld(label, prop, kind = "text", opts) {
+  const v = st(sel, prop), ph = cs(sel, prop);
+  if (kind === "select") return `<div class="f"><label>${label}</label><select data-css="${prop}">${["", ...opts].map(o => `<option value="${esc(o)}" ${o === v ? "selected" : ""}>${o === "" ? `(${esc(ph)})` : esc(o)}</option>`).join("")}</select></div>`;
+  return `<div class="f"><label>${label}</label><input data-css="${prop}" value="${esc(v)}" placeholder="${esc(ph)}" /></div>`;
+}
+function colorFld(label, prop) {
+  return `<div class="f" style="grid-column:1/-1"><label>${label}</label><div class="swatches">
+    <button class="sw none" title="Clear" data-cssset="${prop}" data-val=""></button>
+    ${BRAND_COLORS.map(([n, v]) => `<button class="sw" title="${n}" style="background:var(${v})" data-cssset="${prop}" data-val="var(${v})"></button>`).join("")}
+    <input type="color" data-colorfor="${prop}" title="Any colour (not a brand colour)" value="#C24E3A" /></div></div>`;
+}
+const attrFld = (label, attr, area) => `<div class="f" style="grid-column:1/-1"><label>${label}</label>${area ? `<textarea rows="2" data-attr="${attr}">${esc(sel.getAttribute(attr) || "")}</textarea>` : `<input data-attr="${attr}" value="${esc(sel.getAttribute(attr) || "")}" />`}</div>`;
+const toggle = (label, attr) => `<label class="row" style="font-size:12px"><input type="checkbox" data-bool="${attr}" ${sel.hasAttribute(attr) ? "checked" : ""}/> ${label}</label>`;
+
+function drawInspector(fresh) {
+  const pane = $("#tab-inspect");
+  if (!sel) return drawPageSettings(pane);
+  const src = srcOf(sel), owned = scriptOwned(sel, src), t = sel.tagName;
+  const crumb = [sel, ...ancestors(sel)].slice(0, 4).reverse().map(e => e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (e.classList.length ? "." + [...e.classList][0] : "")).join(" › ");
+  let h = `<div class="crumb">${esc(crumb)}</div>
+    <div class="acts">
+      <button class="btn sm" data-act="parent" title="Esc">↖ Parent</button>
+      <button class="btn sm" data-act="child">↘ First child</button>
+      <button class="btn sm" data-act="up" title="Alt+↑">↑ Move</button>
+      <button class="btn sm" data-act="down" title="Alt+↓">↓ Move</button>
+      <button class="btn sm" data-act="dup" title="Ctrl+D">Duplicate</button>
+      <button class="btn sm" data-act="del" title="Delete">Delete</button>
+      <button class="btn sm" data-act="html">Edit HTML</button>
+    </div>`;
+  if (owned) h += `<p class="warn">${esc(owned)}</p>`;
+  if (!src) { pane.innerHTML = h; return bindInspector(pane); }
+
+  // ---- content
+  let c = "";
+  if (!owned && isTexty(sel)) {
+    sel.setAttribute("contenteditable", "true"); if (fresh && live.activeElement !== sel) sel.focus();   // only on a new selection, so panel edits keep focus
+    c += `<p class="muted">Type on the page. <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line. Pasting drops formatting. Select words and use the buttons for bold, italic or a link.</p>
+      <div class="acts"><button class="btn sm" data-act="bold"><b>B</b></button><button class="btn sm" data-act="italic"><i>I</i></button><button class="btn sm" data-act="story">Story italic</button><button class="btn sm" data-act="link">Link</button><button class="btn sm" data-act="unformat">Clear</button></div>`;
+  }
+  if (t === "A") c += attrFld("Link goes to", "href") + toggle("Open in a new tab", "target");
+  if (t === "IMG") c += `<div class="crumb">${esc(sel.getAttribute("src"))}</div><p class="muted">Drag a picture from Library or Explorer onto it, or click one in Library.</p>` + attrFld("Alt text (read aloud to blind visitors)", "alt", true) + `<div class="grid2">${fld("Fit", "object-fit", "select", ["cover", "contain", "fill", "none"])}${fld("Focus", "object-position", "select", ["center", "top", "bottom", "left", "right"])}</div>`;
+  if (t === "VIDEO") c += `<div class="crumb">${esc(sel.getAttribute("src") || "(no video yet)")}</div>` + attrFld("Poster image (path)", "poster") + attrFld("Label", "aria-label") + `<div class="row">${toggle("Autoplay", "autoplay")}${toggle("Loop", "loop")}${toggle("Muted", "muted")}${toggle("Controls", "controls")}</div>`;
+  if (/^(INPUT|TEXTAREA)$/.test(t)) c += attrFld("Placeholder", "placeholder");
+  c += `<div class="grid2" style="margin-top:6px">${attrFld("ID", "id")}${attrFld("Classes", "class")}</div>`;
+  h += sec("Content", c, true);
+
+  // ---- typography
+  h += sec("Text style", `<div class="f" style="margin-bottom:6px"><label>Font</label><div class="row">${BRAND_FONTS.map(([n, v]) => `<button class="btn sm" data-cssset="font-family" data-val="${v}" style="font-family:${v}">${n.split(" · ")[0]}</button>`).join("")}<button class="btn sm" data-cssset="font-family" data-val="">Default</button></div></div>
+    <div class="grid2">${fld("Size", "font-size")}${fld("Weight", "font-weight", "select", ["300", "400", "500", "600", "700", "800"])}${fld("Line height", "line-height")}${fld("Letter spacing", "letter-spacing")}
+    ${fld("Align", "text-align", "select", ["left", "center", "right", "justify"])}${fld("Case", "text-transform", "select", ["none", "uppercase", "lowercase", "capitalize"])}
+    ${fld("Style", "font-style", "select", ["normal", "italic"])}${fld("Line", "text-decoration", "select", ["none", "underline", "line-through"])}
+    ${colorFld("Text colour", "color")}</div>`);
+
+  // ---- spacing & size
+  const box = (name) => `<div class="f"><label>${name[0].toUpperCase() + name.slice(1)} (top · right · bottom · left)</label><div class="grid4">${["top", "right", "bottom", "left"].map(s => `<input data-css="${name}-${s}" value="${esc(st(sel, name + "-" + s))}" placeholder="${esc(cs(sel, name + "-" + s))}" title="${name}-${s}" />`).join("")}</div></div>`;
+  h += sec("Spacing & size", `${box("margin")}<div style="height:6px"></div>${box("padding")}
+    <div class="grid2" style="margin-top:6px">${fld("Width", "width")}${fld("Height", "height")}${fld("Max width", "max-width")}${fld("Min height", "min-height")}${fld("Aspect ratio", "aspect-ratio")}${fld("Box sizing", "box-sizing", "select", ["border-box", "content-box"])}</div>`);
+
+  // ---- background & border
+  h += sec("Background & border", `<div class="grid2">${colorFld("Background colour", "background-color")}
+    <div class="f" style="grid-column:1/-1"><label>Background picture (drop one from Library onto this element)</label><input data-css="background-image" value="${esc(st(sel, "background-image"))}" placeholder="${esc(cs(sel, "background-image"))}" /></div>
+    ${fld("Picture size", "background-size", "select", ["cover", "contain", "auto"])}${fld("Picture position", "background-position", "select", ["center", "top", "bottom", "left", "right"])}
+    ${fld("Border width", "border-width")}${fld("Border style", "border-style", "select", ["none", "solid", "dashed", "dotted", "double"])}
+    ${colorFld("Border colour", "border-color")}
+    ${fld("Corner radius", "border-radius")}${fld("Shadow", "box-shadow", "select", SHADOWS.map(s => s[1]))}
+    <div class="f"><label>Opacity</label><input type="range" min="0" max="1" step="0.05" data-css="opacity" value="${st(sel, "opacity") || cs(sel, "opacity")}" /></div>
+    ${fld("Rotate", "rotate")}</div>`);
+
+  // ---- layout
+  h += sec("Layout & position", `<div class="grid2">${fld("Display", "display", "select", ["block", "inline-block", "inline", "flex", "grid", "none"])}
+    ${fld("Direction", "flex-direction", "select", ["row", "column", "row-reverse", "column-reverse"])}${fld("Wrap", "flex-wrap", "select", ["nowrap", "wrap"])}
+    ${fld("Justify", "justify-content", "select", ["flex-start", "center", "flex-end", "space-between", "space-around", "space-evenly"])}${fld("Align", "align-items", "select", ["stretch", "flex-start", "center", "flex-end", "baseline"])}
+    ${fld("Gap", "gap")}${fld("Grid columns", "grid-template-columns")}
+    ${fld("Position", "position", "select", ["static", "relative", "absolute", "sticky", "fixed"])}${fld("Layer (z-index)", "z-index")}
+    ${fld("Top", "top")}${fld("Left", "left")}${fld("Right", "right")}${fld("Bottom", "bottom")}
+    ${fld("Overflow", "overflow", "select", ["visible", "hidden", "auto", "scroll"])}${fld("Float", "float", "select", ["none", "left", "right"])}</div>`);
+
+  // ---- visibility
+  h += sec("Show & hide", `<label class="row" style="font-size:12px"><input type="checkbox" data-cls="fwf-hide-phone" ${src.classList.contains("fwf-hide-phone") ? "checked" : ""}/> Hide on phones</label>
+    <label class="row" style="font-size:12px"><input type="checkbox" data-cls="fwf-hide-desktop" ${src.classList.contains("fwf-hide-desktop") ? "checked" : ""}/> Hide on desktop</label>
+    ${toggle("Hide everywhere (stays in the file)", "hidden")}`);
+
+  // ---- insert
+  h += sec("Add something", `<div class="row" style="margin-bottom:6px"><select class="txt" id="ins-where" style="width:auto"><option value="after">after this</option><option value="before">before this</option><option value="inside">inside this, at the end</option></select></div>
+    <div class="acts">${Object.keys(INSERTS).map(k => `<button class="btn sm" data-ins="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join("")}</div>`);
+
+  // ---- attributes + raw style
+  const attrs = [...src.attributes].filter(a => !/^(data-fwf-id|style|class|id)$/.test(a.name));
+  h += sec("All attributes", `${attrs.map(a => `<div class="row" style="margin-bottom:4px"><code style="font-size:11px;min-width:80px">${esc(a.name)}</code><input class="txt" data-attr="${esc(a.name)}" value="${esc(a.value)}" style="flex:1" /><button class="btn sm" data-rmattr="${esc(a.name)}">✕</button></div>`).join("") || '<p class="muted">None.</p>'}
+    <div class="row"><input class="txt" id="new-attr-name" placeholder="name" style="flex:1" /><input class="txt" id="new-attr-val" placeholder="value" style="flex:1" /><button class="btn sm" data-act="addattr">Add</button></div>`);
+  h += sec("Raw style (CSS)", `<textarea class="code" rows="5" id="raw-style" placeholder="color: var(--maroon); margin-top: 20px;">${esc(src.getAttribute("style") || "")}</textarea>
+    <div class="row" style="margin-top:6px"><button class="btn sm" data-act="rawstyle">Apply</button><button class="btn sm" data-act="clearstyle">Clear all my styles</button></div>`);
+
+  pane.innerHTML = h;
+  bindInspector(pane);
+}
+const openSecs = new Set(["Content"]);
+const sec = (title, body, forceOpen) => `<details data-sec="${title}" ${forceOpen || openSecs.has(title) ? "open" : ""}><summary>${title}</summary><div class="dbody">${body}</div></details>`;
+function ancestors(el) { const a = []; while ((el = el.parentElement?.closest("[data-fwf-id]")) && el !== live.body) a.push(el); return a; }
+
+function setCss(prop, val) {
+  if (LEN.test(prop) && /^-?\d+(\.\d+)?$/.test(val.trim())) val = val.trim() + "px";   // "24" means 24px
+  if (prop === "rotate" && /^-?\d+(\.\d+)?$/.test(val.trim())) val = val.trim() + "deg";
+  const s = srcOf(sel);
+  change(() => {
+    for (const el of [sel, s]) { if (val) el.style.setProperty(prop, val); else el.style.removeProperty(prop); if (!el.getAttribute("style")) el.removeAttribute("style"); }
+  });
+}
+function setAttr(name, val, isBool) {
+  const s = srcOf(sel);
+  if (name === "class") { const keep = [...sel.classList].filter(c => c.startsWith("fwf-") && !val.includes(c)); val = [val, ...keep].join(" ").trim(); }
+  change(() => {
+    for (const el of [sel, s]) {
+      if (isBool) { if (val) el.setAttribute(name, name === "target" ? "_blank" : ""); else el.removeAttribute(name); if (name === "target") { if (val) el.setAttribute("rel", "noopener"); else el.removeAttribute("rel"); } }
+      else if (val === null || (val === "" && name !== "alt")) el.removeAttribute(name);
+      else el.setAttribute(name, val);
+    }
+    if (name === "muted") sel.muted = !!val;
+  }, { rerender: name === "id" || name === "class" || name === "hidden" });
+}
+function bindInspector(pane) {
+  pane.querySelectorAll("details[data-sec]").forEach(d => d.ontoggle = () => d.open ? openSecs.add(d.dataset.sec) : openSecs.delete(d.dataset.sec));
+  pane.querySelectorAll("[data-css]").forEach(i => {
+    if (i.type === "range") i.oninput = () => sel.style.setProperty(i.dataset.css, i.value);
+    i.onchange = () => setCss(i.dataset.css, i.value);
+  });
+  pane.querySelectorAll("[data-cssset]").forEach(b => b.onclick = () => setCss(b.dataset.cssset, b.dataset.val));
+  pane.querySelectorAll("[data-colorfor]").forEach(i => { i.oninput = () => sel.style.setProperty(i.dataset.colorfor, i.value); i.onchange = () => setCss(i.dataset.colorfor, i.value); });
+  pane.querySelectorAll("[data-attr]").forEach(i => i.onchange = () => setAttr(i.dataset.attr, i.value));
+  pane.querySelectorAll("[data-bool]").forEach(i => i.onchange = () => setAttr(i.dataset.bool, i.checked, true));
+  pane.querySelectorAll("[data-rmattr]").forEach(b => b.onclick = () => setAttr(b.dataset.rmattr, null));
+  pane.querySelectorAll("[data-cls]").forEach(i => i.onchange = () => {
+    const s = srcOf(sel);
+    change(() => { ensureUtils(); [sel, s].forEach(el => el.classList.toggle(i.dataset.cls, i.checked)); });
+  });
+  pane.querySelectorAll("[data-ins]").forEach(b => b.onclick = () => insert(b.dataset.ins, $("#ins-where").value));
+  pane.querySelectorAll("[data-act]").forEach(b => b.onclick = () => ACTIONS[b.dataset.act]?.());
+}
+function ensureUtils() {
+  if (srcDoc.head.querySelector("style[data-fwf-utils]")) return;
+  const u = srcDoc.createElement("style"); u.setAttribute("data-fwf-utils", ""); u.textContent = UTIL_CSS; srcDoc.head.append(u);
+}
+
+// ================================================================ actions (buttons + shortcuts)
+function inlineFormat(fn) { live.execCommand(fn.cmd, false, fn.arg); syncText(); }
+function syncText() {
+  if (!sel || !sel.isContentEditable) return;
+  const c = sel.cloneNode(true);
+  c.querySelectorAll("[data-fwf-hover],[data-fwf-sel],[data-fwf-drop]").forEach(x => ["data-fwf-hover", "data-fwf-sel", "data-fwf-drop"].forEach(a => x.removeAttribute(a)));
+  c.querySelectorAll("*:not([data-fwf-id])").forEach(x => x.setAttribute("data-fwf-id", ++maxId));   // new <b>, <i>, <a> from formatting
+  sel.innerHTML = c.innerHTML;   // keep live and source ids in step
+  placeCaretEnd(sel);
+  srcOf(sel).innerHTML = c.innerHTML; setDirty(true);
+}
+function placeCaretEnd(el) { const r = live.createRange(); r.selectNodeContents(el); r.collapse(false); const s = live.getSelection(); s.removeAllRanges(); s.addRange(r); }
+const ACTIONS = {
+  parent: () => { const p = sel?.parentElement?.closest("[data-fwf-id]"); if (p && p !== live.body) select(p); },
+  child: () => { const c = sel?.querySelector("[data-fwf-id]"); if (c) select(c); },
+  up: () => move(-1), down: () => move(1),
+  dup: () => {
+    const s = srcOf(sel); if (!s) return;
+    let nid; change(() => { const c = s.cloneNode(true); c.removeAttribute("data-fwf-id"); c.querySelectorAll("[data-fwf-id]").forEach(x => x.removeAttribute("data-fwf-id")); tag(c); nid = c.dataset.fwfId; s.after(c); }, { rerender: true, reselect: () => nid });
+  },
+  del: () => {
+    const s = srcOf(sel); if (!s || /^(HTML|HEAD|BODY|MAIN)$/.test(s.tagName)) return toast("That one can't be deleted.");
+    const next = s.nextElementSibling?.dataset.fwfId || s.previousElementSibling?.dataset.fwfId || s.parentElement?.dataset.fwfId;
+    change(() => s.remove(), { rerender: true, reselect: next });
+  },
+  html: () => editHtml(),
+  bold: () => { live.execCommand("bold"); syncText(); },
+  italic: () => { live.execCommand("italic"); syncText(); },
+  story: () => { const s = live.getSelection(); if (!s.rangeCount || s.isCollapsed) return toast("Select some words first."); const span = live.createElement("span"); span.className = "mark-italic"; try { s.getRangeAt(0).surroundContents(span); } catch { return toast("Select words within one line of text."); } syncText(); },
+  link: () => { const url = prompt("Link to (https://…, #section or page.html):"); if (url) { live.execCommand("createLink", false, url); syncText(); } },
+  unformat: () => { live.execCommand("removeFormat"); live.execCommand("unlink"); syncText(); },
+  addattr: () => { const n = $("#new-attr-name").value.trim(); if (!/^[a-zA-Z_:][-a-zA-Z0-9_:.]*$/.test(n) || /^(on|data-fwf)/i.test(n)) return toast("Use a plain attribute name (event handlers aren't allowed here; use Edit HTML)."); setAttr(n, $("#new-attr-val").value); },
+  rawstyle: () => { const v = $("#raw-style").value.trim(), s = srcOf(sel); change(() => [sel, s].forEach(el => v ? el.setAttribute("style", v) : el.removeAttribute("style"))); },
+  clearstyle: () => { const s = srcOf(sel); change(() => [sel, s].forEach(el => el.removeAttribute("style"))); },
+};
+function move(dir) {
+  const s = srcOf(sel); if (!s) return;
+  const sib = dir < 0 ? s.previousElementSibling : s.nextElementSibling;
+  if (!sib) return toast(dir < 0 ? "Already first in its box." : "Already last in its box.");
+  change(() => dir < 0 ? sib.before(s) : sib.after(s), { rerender: true });
+}
+function insert(kind, where) {
+  const s = srcOf(sel); if (!s) return;
+  let anchor = s;
+  if (kind === "section" && where !== "inside") anchor = s.closest("section, header, footer, main > *, body > *") || s;
+  const tpl = srcDoc.createElement("template");
+  tpl.innerHTML = typeof INSERTS[kind] === "function" ? INSERTS[kind]() : INSERTS[kind];
+  const node = tpl.content.firstElementChild; tag(node);
+  if (/^(IMG|VIDEO|HR|INPUT|BR)$/.test(anchor.tagName) && where === "inside") where = "after";
+  change(() => where === "before" ? anchor.before(node) : where === "inside" ? anchor.append(node) : anchor.after(node), { rerender: true, reselect: node.dataset.fwfId });
+}
+function editHtml() {
+  const s = srcOf(sel); if (!s) return;
+  const clean = s.cloneNode(true); clean.removeAttribute("data-fwf-id"); clean.querySelectorAll("[data-fwf-id]").forEach(x => x.removeAttribute("data-fwf-id"));
+  modal(`<h2>Edit HTML</h2><p class="muted">Anything goes here: change tags, add elements, paste a block. Applying replaces the selected element with this.</p>
+    <textarea class="code" id="html-box" rows="16">${esc(clean.outerHTML)}</textarea>
+    <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn terra" id="html-apply">Apply</button></div>`);
+  $("#html-apply").onclick = () => {
+    const tpl = srcDoc.createElement("template"); tpl.innerHTML = $("#html-box").value;
+    const nodes = [...tpl.content.childNodes];
+    if (!nodes.some(n => n.nodeType === 1 || norm(n.textContent))) { if (!confirm("That's empty. Delete the element?")) return; }
+    let first;
+    change(() => { [...tpl.content.children].forEach(n => tag(n)); first = tpl.content.firstElementChild?.dataset.fwfId; s.replaceWith(tpl.content); }, { rerender: true, reselect: () => first });
+    closeModal();
+  };
+}
+function keys(e) {
+  const typing = (sel && sel.isContentEditable) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); return save(); }
+  if (mod && e.key.toLowerCase() === "z" && !e.shiftKey && !typing) { e.preventDefault(); return undo(); }
+  if (mod && (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey)) && !typing) { e.preventDefault(); return redo(); }
+  if (!sel || !editMode) return;
+  if (sel.isContentEditable && e.target === sel) {
+    if (e.key === "Enter") { e.preventDefault(); if (e.shiftKey) { live.execCommand("insertLineBreak"); syncText(); } }
+    if (e.key === "Escape") { e.preventDefault(); sel.blur(); sel.removeAttribute("contenteditable"); }
+    return;
+  }
+  if (typing) return;
+  if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); ACTIONS.del(); }
+  else if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); ACTIONS.dup(); }
+  else if (e.key === "Escape") { e.preventDefault(); ACTIONS.parent(); }
+  else if (e.altKey && e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+  else if (e.altKey && e.key === "ArrowDown") { e.preventDefault(); move(1); }
+}
+document.addEventListener("keydown", keys);
+
+// text typed straight onto the page
+let typingSnap = false;
+function onLiveInput(e) {
+  if (!sel || !sel.isContentEditable || !sel.contains(e.target)) return;
+  if (!typingSnap) { pushUndo(); typingSnap = true; setTimeout(() => typingSnap = false, 1500); }   // one undo step per burst of typing
+  const c = sel.cloneNode(true);
+  c.querySelectorAll("[data-fwf-hover],[data-fwf-sel]").forEach(x => { x.removeAttribute("data-fwf-hover"); x.removeAttribute("data-fwf-sel"); });
+  srcOf(sel).innerHTML = c.innerHTML; setDirty(true);
+}
+
+// ================================================================ page settings (nothing selected)
+function drawPageSettings(pane) {
+  const title = srcDoc.querySelector("title")?.textContent || "", desc = srcDoc.querySelector('meta[name="description"]')?.getAttribute("content") || "";
+  pane.innerHTML = `<p class="muted">Click anything on the page to edit it. Use the Layers tab to reach things that are hard to click. <kbd>Esc</kbd> selects the parent, <kbd>Delete</kbd> deletes, <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicates, <kbd>Alt</kbd>+<kbd>↑↓</kbd> moves, <kbd>Ctrl</kbd>+<kbd>Z</kbd>/<kbd>Y</kbd> undo/redo, <kbd>Ctrl</kbd>+<kbd>S</kbd> saves.</p>
+    <details open><summary>This page</summary><div class="dbody">
+      <div class="f"><label>Title (browser tab and Google)</label><input id="pg-title" value="${esc(title)}" /></div>
+      <div class="f" style="margin-top:6px"><label>Description (Google and link previews)</label><textarea id="pg-desc" rows="3" class="txt">${esc(desc)}</textarea></div>
+      <div class="f" style="margin-top:6px"><label>Page background</label><div class="swatches">${BRAND_COLORS.map(([n, v]) => `<button class="sw" title="${n}" style="background:var(${v})" data-bodybg="var(${v})"></button>`).join("")}<button class="sw none" title="Clear" data-bodybg=""></button></div></div>
+    </div></details>`;
+  $("#pg-title").onchange = e => change(() => { let t = srcDoc.querySelector("title"); if (!t) { t = srcDoc.createElement("title"); srcDoc.head.append(t); } t.textContent = e.target.value; });
+  $("#pg-desc").onchange = e => change(() => { let m = srcDoc.querySelector('meta[name="description"]'); if (!m) { m = srcDoc.createElement("meta"); m.name = "description"; srcDoc.head.append(m); } m.setAttribute("content", e.target.value); });
+  pane.querySelectorAll("[data-bodybg]").forEach(b => b.onclick = () => change(() => [live.body, srcDoc.body].forEach(el => { if (b.dataset.bodybg) el.style.background = b.dataset.bodybg; else el.style.removeProperty("background"); if (!el.getAttribute("style")) el.removeAttribute("style"); })));
+}
+async function newPage() {
+  const name = prompt("New page name (letters, numbers and dashes). It starts as a copy of " + page + ":", "new-page");
+  if (!name) return;
+  const p = name.replace(/\.html$/i, "") + ".html";
+  if (!/^[A-Za-z0-9_-]+\.html$/.test(p)) return toast("Use letters, numbers and dashes only.");
+  if (page.includes("/")) return toast("Make new pages from a top-level page, so its links and pictures still work.");
+  try { await api("/__api/save", { method: "POST", json: { page: p, html: serialize(), label: "New page, copied from " + page } }); page = p; await loadPages(); await load(); toast("Made " + p + ". It isn't linked from anywhere yet."); }
+  catch (e) { toast(e.message, 5000); }
+}
+
+// ================================================================ save, versions, go live
+function serialize() {
+  const out = srcDoc.cloneNode(true);
+  out.querySelectorAll("[data-fwf-id]").forEach(el => el.removeAttribute("data-fwf-id"));
+  out.querySelectorAll("[contenteditable]").forEach(el => el.removeAttribute("contenteditable"));
+  out.body.removeAttribute("data-fwf-id");
+  const raw = "<!DOCTYPE html>\n" + out.documentElement.outerHTML;   // no trailing newline: the parser would push it into <body>
+  const back = new DOMParser().parseFromString(raw, "text/html");
+  if (!back.documentElement.isEqualNode(out.documentElement)) {
+    // Not identical: usually nesting HTML doesn't allow (a link inside a link), which the browser re-arranges when it
+    // loads the file anyway. Save only if no words, pictures, links, scripts or sections would be lost.
+    const sig = d => [norm(d.body.textContent), ...["img", "video", "a", "script", "section", "style", "svg"].map(t => d.getElementsByTagName(t).length)].join("|");
+    if (sig(back) !== sig(out)) throw new Error("Save stopped: writing this would lose content. Nothing was written. Undo your last change and try again.");
+    toast("Saved, but the browser had to tidy some nesting HTML doesn't allow. Check the page looks right.", 6000);
+  }
+  return raw.replace(/^(<html[^>]*>)<head>/m, "$1\n<head>");
+}
+async function save() {
+  if (!dirty) return true;
+  try {
+    await api("/__api/save", { method: "POST", json: { page, html: serialize(), label: $("#save-label").value.trim() } });
+    $("#save-label").value = ""; setDirty(false); toast("Saved " + page); loadVersions(); refreshStatus(); return true;
+  } catch (e) { toast(e.message, 6000); return false; }
+}
+$("#save").onclick = save;
+
+async function loadVersions() {
+  try {
+    const { versions } = await api("/__api/versions?page=" + encodeURIComponent(page));
+    $("#v-saved").innerHTML = versions.length ? versions.map(v => `<div class="vrow"><div>${esc(v.label)} ${v.published ? `<span class="pill">live ${esc(v.published)}</span>` : ""}<small>${new Date(v.time).toLocaleString()}</small></div><button class="btn sm" data-ver="${v.id}">Open</button></div>`).join("") : '<p class="muted">No saves yet. Your first Save also keeps a copy of the page as it was before.</p>';
+    $("#v-saved").querySelectorAll("[data-ver]").forEach(b => b.onclick = () => openVersion(`/__api/version?page=${encodeURIComponent(page)}&id=${b.dataset.ver}`));
+  } catch (e) { $("#v-saved").innerHTML = `<p class="warn">${esc(e.message)}</p>`; }
+  try {
+    const { history } = await api("/__api/history?page=" + encodeURIComponent(page));
+    $("#v-live").innerHTML = history.map(h => `<div class="vrow"><div>${esc(h.message)}<small>${new Date(h.time).toLocaleString()} · ${esc(h.sha)}</small></div><button class="btn sm" data-sha="${esc(h.sha)}">Open</button></div>`).join("") || '<p class="muted">Not in git yet.</p>';
+    $("#v-live").querySelectorAll("[data-sha]").forEach(b => b.onclick = () => openVersion(`/__api/history-file?page=${encodeURIComponent(page)}&sha=${b.dataset.sha}`));
+  } catch (e) { $("#v-live").innerHTML = `<p class="warn">${esc(e.message)}</p>`; }
+}
+async function openVersion(url) {
+  if (dirty && !confirm("Open this version? Your unsaved changes can still be undone afterwards.")) return;
+  try {
+    const { html } = await api(url);
+    const before = srcDoc ? snapshotDoc() : null;
+    const keepUndo = undoStack.slice();
+    await load(html);
+    if (before) { undoStack = [...keepUndo, before]; syncHistoryBtns(); }
+    setDirty(true); toast("Version opened. Save to keep it, then Go live to publish it.", 4500);
+  } catch (e) { toast(e.message, 5000); }
+}
+
+async function refreshStatus() {
+  try { const { files } = await api("/__api/status"); $("#unpub").textContent = files.length; $("#unpub").hidden = !files.length; } catch { /* server down: Go live will say so */ }
+}
+$("#golive").onclick = async () => {
+  if (dirty && !(await save())) return;
+  let status;
+  try { status = await api("/__api/status"); } catch (e) { return toast(e.message, 5000); }
+  if (status.branch !== "main") return modal(`<h2>Can't go live yet</h2><p>The website repo is on branch <b>${esc(status.branch)}</b>, not <b>main</b>. Switch it back to main first.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-close>OK</button></div>`);
+  modal(`<h2>Go live</h2>
+    <p>${status.files.length ? `These changed files go live on <b>www.folkwithfolks.in</b>:` : "No unpublished file changes. If anything was committed but not pushed, it goes now."}</p>
+    ${status.files.length ? `<pre>${esc(status.files.join("\n"))}</pre>` : ""}
+    <div class="f" style="margin-top:8px"><label>What changed (shows in the live history)</label><input id="pub-msg" value="Site edits ${new Date().toLocaleDateString("en-IN")}" /></div>
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn neem" id="pub-go">Publish now</button></div>
+    <div id="pub-out"></div>`);
+  $("#pub-go").onclick = async () => {
+    $("#pub-go").disabled = true; $("#pub-out").innerHTML = '<p class="muted">Publishing…</p>';
+    try {
+      const r = await api("/__api/publish", { method: "POST", json: { message: $("#pub-msg").value } });
+      if (!r.ok) { $("#pub-out").innerHTML = `<p class="warn">${esc(r.error)}</p>`; $("#pub-go").disabled = false; return; }
+      if (r.nothing) { $("#pub-out").innerHTML = '<p class="muted">Nothing new to publish: the live site already has all of this.</p>'; return; }
+      $("#pub-out").innerHTML = `<p>Pushed <b>${esc(r.sha)}</b>. GitHub is building the site now…</p><p id="dep" class="muted">Checking…</p>`;
+      refreshStatus(); loadVersions(); watchDeploy(r.sha);
+    } catch (e) { $("#pub-out").innerHTML = `<p class="warn">${esc(e.message)}</p>`; $("#pub-go").disabled = false; }
+  };
+};
+async function watchDeploy(sha) {
+  for (let i = 0; i < 40; i++) {
+    await new Promise(r => setTimeout(r, 6000));
+    const el = $("#dep"); if (!el) return;
+    try {
+      const { run } = await api("/__api/deploy");
+      if (!run) { el.innerHTML = 'Can\'t read the deploy status here. Check <a href="https://www.folkwithfolks.in" target="_blank" rel="noopener">the live site</a> in a minute.'; return; }
+      if (!run.headSha.startsWith(sha)) { el.textContent = "Waiting for GitHub to start the deploy…"; continue; }
+      if (run.status !== "completed") { el.textContent = "Deploying… (" + run.status + ")"; continue; }
+      el.innerHTML = run.conclusion === "success" ? `<b style="color:var(--neem)">Live.</b> <a href="https://www.folkwithfolks.in/${page === "index.html" ? "" : esc(page)}" target="_blank" rel="noopener">Open the live page</a> (refresh if you see the old one)` : `<b style="color:var(--maroon)">The deploy failed.</b> <a href="${esc(run.url)}" target="_blank" rel="noopener">See why on GitHub</a>`;
+      return;
+    } catch { /* keep trying */ }
+  }
+}
+
+// ================================================================ modal + tabs + modes
+function modal(html) { $("#modal-box").innerHTML = html; $("#modal").classList.add("on"); $("#modal-box").querySelectorAll("[data-close]").forEach(b => b.onclick = closeModal); }
+function closeModal() { $("#modal").classList.remove("on"); }
+$("#modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+function showTab(name) {
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
+  document.querySelectorAll(".tabpane").forEach(p => p.classList.toggle("on", p.id === "tab-" + name));
+  if (name === "layers") drawLayers();
+  if (name === "versions") loadVersions();
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function setMode(edit) {
+  editMode = edit; $("#m-edit").setAttribute("aria-pressed", edit); $("#m-prev").setAttribute("aria-pressed", !edit);
+  if (!edit) { select(null); live?.querySelectorAll("[data-fwf-hover]").forEach(x => x.removeAttribute("data-fwf-hover")); }
+}
+$("#m-edit").onclick = () => setMode(true); $("#m-prev").onclick = () => setMode(false);
+document.querySelectorAll("[data-vp]").forEach(b => b.onclick = () => { document.querySelectorAll("[data-vp]").forEach(x => x.setAttribute("aria-pressed", x === b)); frame.style.width = b.dataset.vp; });
+
+// ================================================================ layers
+function drawLayers() {
+  if (!srcDoc) return;
+  const f = $("#layer-filter").value.toLowerCase(), rows = [];
+  (function walk(el, depth) {
+    for (const c of el.children) {
+      if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(c.tagName)) continue;
+      const label = c.tagName.toLowerCase() + (c.id ? "#" + c.id : "") + (c.classList.length ? "." + [...c.classList].slice(0, 2).join(".") : "");
+      const text = norm(c.childElementCount ? "" : c.textContent).slice(0, 40) || (c.getAttribute("src") || c.getAttribute("alt") || "").split("/").pop().slice(0, 40);
+      if (!f || (label + " " + text).toLowerCase().includes(f)) rows.push(`<div class="layer ${idOf(sel) === c.dataset.fwfId ? "on" : ""}" style="padding-left:${6 + depth * 12}px" data-lid="${c.dataset.fwfId}"><b>${esc(label)}</b> <span>${esc(text)}</span></div>`);
+      if (c.tagName !== "svg" && c.tagName !== "SVG") walk(c, depth + 1);
+    }
+  })(srcDoc.body, 0);
+  $("#layer-list").innerHTML = rows.join("");
+  $("#layer-list").querySelectorAll("[data-lid]").forEach(r => r.onclick = () => {
+    const el = liveOf(r.dataset.lid);
+    if (!el) return toast("That one isn't on the page right now (a script removed or replaced it).");
+    if (!editMode) setMode(true);
+    select(el); el.scrollIntoView({ block: "center", behavior: "instant" });
+  });
+}
+$("#layer-filter").oninput = drawLayers;
+
+// ================================================================ library + media
+let dragItem = null, libFiles = [];
+api("/__api/roots").then(({ roots }) => $("#lib-root").innerHTML = roots.map((r, i) => `<option value="${i}">${esc(r)}</option>`).join("")).catch(e => toast(e.message, 5000));
+$("#lib-scan").onclick = async () => {
+  $("#lib-scan").disabled = true; $("#lib-count").textContent = "Scanning…";
+  try { const r = await api("/__api/library?root=" + $("#lib-root").value); libFiles = r.files; drawLib(r.capped); }
+  catch (e) { toast(e.message); }
+  $("#lib-scan").disabled = false;
+};
+$("#lib-filter").oninput = () => drawLib();
+function drawLib(capped) {
+  const f = $("#lib-filter").value.toLowerCase();
+  const list = libFiles.filter(x => x.rel.toLowerCase().includes(f)).slice(0, 300);
+  $("#lib-count").textContent = `${libFiles.length}${capped ? "+" : ""} pictures and videos, newest first${list.length < libFiles.length ? ` · showing ${list.length}` : ""}.`;
+  $("#lib-grid").innerHTML = list.map((x, i) => `<div class="tile" draggable="true" data-i="${i}" title="${esc(x.rel)} · ${(x.size / 1048576).toFixed(1)} MB">${VID.test(x.name) ? '<div class="vid">VIDEO</div>' : `<img loading="lazy" src="/__lib/${x.rel.split("/").map(encodeURIComponent).join("/")}" alt="">`}<div class="nm">${esc(x.name)}</div></div>`).join("");
+  $("#lib-grid").querySelectorAll(".tile").forEach(t => {
+    const x = list[+t.dataset.i];
+    t.ondragstart = e => { dragItem = x; e.dataTransfer.setData("text/plain", x.rel); e.dataTransfer.effectAllowed = "copy"; };
+    t.ondragend = () => setTimeout(() => dragItem = null, 60);
+    t.onclick = async () => {
+      if (!sel) return toast("Select something on the page first, or drag this onto it.");
+      try {
+        const path = await importLib(x);
+        if (/^(IMG|VIDEO)$/.test(sel.tagName)) applyMedia(sel, path);
+        else { const isV = VID.test(x.name); insertMedia(path, isV); }
+      } catch (e) { toast(e.message, 5000); }
+    };
+  });
+}
+async function importLib(x) { const r = await api("/__api/import", { method: "POST", json: { rel: x.rel } }); sizeWarn(r); return r.path; }
+async function uploadFile(file) {
+  if (!IMG.test(file.name) && !VID.test(file.name)) throw new Error("Only pictures and videos can be dropped here.");
+  const r = await api("/__api/upload?name=" + encodeURIComponent(file.name), { method: "POST", body: file });
+  sizeWarn(r); return r.path;
+}
+function sizeWarn(r) { if (r.size > 600 * 1024) toast(`${r.path} is ${(r.size / 1048576).toFixed(1)} MB: heavy for a web page. Make a smaller copy before you go live (tools/export-kit-images.py does this for renders).`, 7000); }
+function applyMedia(el, sitePath) {
+  const url = relFromPage(sitePath), s = srcOf(el);
+  if (!s) return toast("That part is made by a script; pick the box around it.");
+  const isV = VID.test(sitePath);
+  if (el.tagName === "IMG" || el.tagName === "VIDEO") {
+    const owned = scriptOwned(el, s); if (owned) return toast(owned, 6000);
+    if ((el.tagName === "VIDEO") !== isV) return toast(isV ? "That's a video: drop it on a video, or on any box to add it." : "That's a picture: drop it on an image, or on any box to make it the background.");
+    change(() => [el, s].forEach(x => { x.setAttribute("src", url); x.removeAttribute("srcset"); }));
+  } else if (isV) {
+    select(el); insertMedia(sitePath, true); return;
+  } else {
+    change(() => [el, s].forEach(x => { x.style.backgroundImage = `url("${url}")`; x.style.backgroundSize = x.style.backgroundSize || "cover"; x.style.backgroundPosition = x.style.backgroundPosition || "center"; }));
+  }
+  select(el);
+}
+function insertMedia(sitePath, isV) {
+  const s = srcOf(sel); if (!s) return;
+  const url = relFromPage(sitePath);
+  const tpl = srcDoc.createElement("template");
+  tpl.innerHTML = isV ? `<video src="${esc(url)}" controls playsinline style="max-width:100%;display:block"></video>` : `<img src="${esc(url)}" alt="" style="max-width:100%;display:block" />`;
+  const node = tpl.content.firstElementChild; tag(node);
+  change(() => s.after(node), { rerender: true, reselect: node.dataset.fwfId });
+}
+
+// ================================================================ fonts
+$("#brand-fonts").innerHTML = BRAND_FONTS.map(([n, v]) => `<div class="fontrow"><div class="fam">${n}</div><div class="pv" style="font-family:${v}" data-sample></div></div>`).join("");
+function drawFonts() {
+  const s = $("#font-sample").value, f = $("#font-filter").value.toLowerCase();
+  document.querySelectorAll("[data-sample]").forEach(e => e.textContent = s);
+  $("#font-list").innerHTML = pcFonts.filter(n => n.toLowerCase().includes(f)).slice(0, 400).map(n => `<div class="fontrow" data-fam="${esc(n)}"><div class="fam">${esc(n)} · <a href="#" data-try>Try on selection</a></div><div class="pv" style="font-family:'${esc(n).replace(/'/g, "")}'">${esc(s)}</div></div>`).join("");
+  $("#font-list").querySelectorAll("[data-try]").forEach(a => a.onclick = e => {
+    e.preventDefault(); if (!sel) return toast("Select something on the page first.");
+    sel.style.fontFamily = `'${a.closest("[data-fam]").dataset.fam}'`;   // live preview only, never written to the source
+    toast("Preview only: this won't be saved. Reload the page or pick a brand font to undo it.");
+  });
+}
+$("#font-sample").oninput = drawFonts; $("#font-filter").oninput = drawFonts;
+$("#font-load").onclick = async () => {
+  if (!window.queryLocalFonts) return toast("This browser can't list PC fonts. Use Chrome or Edge.");
+  try {
+    pcFonts = [...new Set((await queryLocalFonts()).map(f => f.family))].sort((a, b) => a.localeCompare(b));
+    if (!pcFonts.length) return toast("No fonts came back: font access is blocked. Allow “Fonts” for localhost (padlock in the address bar), then try again.", 7000);
+    $("#font-load").textContent = pcFonts.length + " fonts loaded"; $("#font-load").disabled = true; drawFonts();
+  } catch { toast("Font access was refused. Allow “Fonts” for localhost (padlock in the address bar), then try again.", 6000); }
+};
+drawFonts();
+
+// ================================================================ start
+window.__fwf = { get srcDoc() { return srcDoc; } };   // for debugging from the browser console
+loadPages().then(() => load());
+setInterval(refreshStatus, 30000);
+})();
+</script>
+</body>
+</html>
