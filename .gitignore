@@ -25,5 +25,6 @@ npm-debug.log*
 .env
 .env.local
 
+__pycache__/
 # Local-only site editor: served by the preview server, never committed, so never deployed
 site/editor.html
