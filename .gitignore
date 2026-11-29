@@ -24,3 +24,6 @@ npm-debug.log*
 # Local env
 .env
 .env.local
+
+# Local-only site editor: served by the preview server, never committed, so never deployed
+site/editor.html
