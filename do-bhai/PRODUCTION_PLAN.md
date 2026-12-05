@@ -1,6 +1,6 @@
 # DO BHAI — Asset Plan & Laptop Pipeline Plan
 
-This is a plan only, and none of it is wired up yet. Next step: tell me which software is on your laptop and I'll tailor this plan and connect it.
+**Status:** the Blender pipeline is now real. `blender/assets.py` procedurally builds every model, renders isometric sprites (day plus night-light pass) into `game/assets/`, exports GLBs to `art/models/` and saves `art/do_bhai_assets.blend`. On Windows, run `tools/rebuild-assets.bat`. To sync the project into `D:\Games\Do Bhai`, run `tools/sync-windows.ps1`.
 
 ---
 

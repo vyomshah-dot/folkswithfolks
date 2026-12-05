@@ -127,3 +127,32 @@ A failure doesn't end the game. It creates the next story (debt, injury, a grudg
 | **M2 Alpha** | Acts 1–3, monsoon systems, dialogue/skill checks, 8 jobs | +9 months |
 | **M3 Beta** | All 5 acts, online co-op, VO, localisation | +15 months |
 | **M4 Launch** | Polish, Steam release, console certification | +18 months |
+
+---
+
+## v0.2 update: missions, heat, the bigger city
+
+### Story missions (implemented in `game/game.js`)
+| # | Mission | Type (GTA-style) | Mechanic |
+|---|---|---|---|
+| 1 | **Chor!** | Chase | A thief flees using AI that maximises distance from the nearest brother. Two players have to cut him off. 80 s. |
+| 2 | **Dabba Code** | Timed multi-drop delivery | Deliver 3 tiffins across the map in 150 s. Splitting up is faster. Unlocks repeatable tiffin runs. |
+| 3 | **Signal King** | Stealth / hustle | Sell 5 gajras to cars stopped at RED lights while staying out of police vision cones. |
+| — | **Pakya ka Kaam** *(optional)* | Smuggling / moral choice | Arjun alone carries a packet (making him VISIBLE) to a taxi. If Kabir comes within 8 tiles, bond −20. Pays ₹300 and affects the ending. |
+| 4 | **Aai ka Gaana** | Tail | Follow the woman. Lose her past 9 tiles, or get seen inside her look-back cone, and you fail. |
+| 5 | **The Ledger** | Co-op heist + escape | Kabir distracts the guard with a street act. Arjun sneaks past the guard's cone and takes the ledger. Then ★★★ with goons and police, and a run to the waiting last train. |
+| 6 | **Do Bhai** | Finale | **The Secret Vote**: each player picks TAKE or EXPOSE in secret, leading to 4 endings. |
+
+Savings goals gate the story: ₹400 for Kabir's school unlocks Mission 4, and ₹1000 for a kholi (which ends hafta) unlocks Mission 5.
+
+### Heat ★ (wanted level)
+- Kids are **invisible** by default: police ignore them.
+- You become **VISIBLE** by selling at a signal, carrying the packet or the ledger, or by having heat.
+- If a cop sees a visible kid you gain ★. Cops with heat chase whoever they see and fine half your pocket money if they catch you.
+- Heat drops one star for every 9 s that nobody is chasing you. Vision cones are drawn on the ground (blue when calm, red when hunting) and shorter at night.
+
+### Side activities
+Boot polish (timing bar, team bonus), coolie bags (heavy trunks need both brothers), gajra, bottles → kabadi, tiffin runs (₹40, plus ₹20 for speed), bricks to the hoist (₹10, raising Sawant's tower), beach balloons (buy 5 for ₹30, sell to tourists and kids at ₹12), gully cricket (4–7:30 PM, bet ₹20, score 12+ runs in 6 balls), temple langar (free meal 12–2:30).
+
+### World
+56×48 tiles, 4 signalled junctions (cars queue at reds), 34 pedestrians, 4 police patrols, Pakya at night, trains every ~60–80 in-game minutes, monsoon rain after Act 2, a save every night (localStorage).

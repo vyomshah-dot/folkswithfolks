@@ -1,17 +1,34 @@
-# Do Bhai — Streets of Bambai
+# Do Bhai — The Invisible City
 
-An isometric, story-driven co-op game about two orphan brothers surviving and building a life on the streets of Mumbai.
+An isometric co-op story game. Two orphaned brothers on the streets of Mumbai learn their mother is still alive somewhere in the city.
 
-| File | What |
+| Path | What |
 |---|---|
-| [`game/index.html`](game/index.html) | **Playable prototype.** Open it in any browser, no install needed. |
-| [`GAME_BIBLE.md`](GAME_BIBLE.md) | Story, characters, world, tone, sensitivity guidelines |
-| [`GDD.md`](GDD.md) | Game design document: systems, jobs, co-op rules, milestones |
-| [`PRODUCTION_PLAN.md`](PRODUCTION_PLAN.md) | Asset plan and laptop software pipeline plan |
+| [`game/index.html`](game/index.html) | **Playable game.** Open it in Chrome or Edge, with nothing to install. |
+| [`game/game.js`](game/game.js) | All game code: map, missions, traffic, police heat, minimap, endings |
+| [`game/assets/`](game/assets) | Isometric sprites rendered from Blender (day plus night-light passes) |
+| [`blender/assets.py`](blender/assets.py) | Procedural Blender builder for every 3D model: buildings, stalls, vehicles, characters (4 directions × walk/carry frames) |
+| [`art/do_bhai_assets.blend`](art) · [`art/models/*.glb`](art/models) | Editable Blender scene plus GLB exports for Unity, Godot or Unreal |
+| [`GAME_BIBLE.md`](GAME_BIBLE.md) | Story, characters, world, 4 endings |
+| [`GDD.md`](GDD.md) | Systems, missions, jobs, controls |
+| [`PRODUCTION_PLAN.md`](PRODUCTION_PLAN.md) | Asset pipeline and laptop toolchain |
+| [`tools/sync-windows.ps1`](tools/sync-windows.ps1) | Clone or sync this project into `D:\Games\Do Bhai` |
+| [`tools/rebuild-assets.bat`](tools/rebuild-assets.bat) | Re-render all sprites with your local Blender |
 
-## Play the prototype
-Open `game/index.html` in Chrome, Edge or Firefox.
-- **2** or **Enter**: local co-op. P1 Arjun uses **WASD + E**, and P2 Kabir uses **Arrows + `/` (or Enter)**.
-- **1**: solo. **Q** swaps brothers, and the other one follows you.
+## Play
+- **2 / Enter:** local co-op. P1 Arjun uses **WASD + E**, and P2 Kabir uses **Arrows + `/`**.
+- **1:** solo. **Q** swaps brothers and **F** tells the other one to wait or follow.
+- **C:** continue a saved game (it saves every night). The mouse wheel zooms.
 
-Earn money (shoe polish on the platform, bags from the train to the TAXI stand, gajra at the red light, bottles to the kabadiwala). Eat and drink to keep going. Deposit your money at HOME before night, because Pakya robs a brother he finds alone. Save ₹100, then ₹400, then ₹1200 to finish the three chapters.
+## What's in v0.2
+- A 56×48 map with 7 districts: Chowpatty beach, Marine Drive, Churchgate station, the Fort offices, a Crawford-style market with a maidan, the Girgaon chawls, and the Sawant Infra construction site.
+- **6 story missions plus a finale:** a chase (*Chor!*), a timed delivery (*Dabba Code*), a stealth sales run (*Signal King*), an optional crime job (*Pakya ka Kaam*), a tailing mission (*Aai ka Gaana*), a co-op heist with a 3-star escape to the last train (*The Ledger*), and the **Secret Vote** finale with 4 endings.
+- A GTA-style **★ heat system**: police vision cones, chases and fines. The "invisible kid" mechanic means police only react when you do something visible.
+- **Jobs:** boot polish, coolie bags off live trains, gajra at red lights, bottles to the kabadiwala, tiffin runs, brick hauling, beach balloons and gully cricket. **Food:** vada pav, chai, pani puri and the temple langar.
+- Traffic with 4 signalled junctions, pedestrians, trains, day/night with lit windows, monsoon rain, a minimap and objective arrows.
+
+## Rebuild the 3D assets
+```
+blender -b -P blender/assets.py -- tiles buildings stalls props vehicles items chars
+ONLY=b_chawl_a blender -b -P blender/assets.py -- buildings     # just one model
+```
