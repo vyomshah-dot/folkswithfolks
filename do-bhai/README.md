@@ -17,7 +17,7 @@ An isometric co-op story game. Two orphaned brothers on the streets of Mumbai le
 
 ## Play
 - **2 / Enter:** local co-op. P1 Arjun uses **WASD + E**, and P2 Kabir uses **Arrows + `/`**.
-- **1:** solo. **Q** swaps brothers and **F** tells the other one to wait or follow.
+- **1: Single Player.** You play Arjun and Kabir is an AI partner with pathfinding. He follows you, helps lift trunks, stays close at night and when police are chasing, cuts off the thief in *Chor!*, takes a separate tiffin route, runs the guard distraction in the heist and races you to the train. **Q** swaps which brother you play, **F** tells him to wait or follow, and **G** sends him off to collect and sell bottles on his own. He also buys himself food when he's hungry.
 - **C:** continue a saved game (it saves every night). The mouse wheel zooms.
 
 ## What's in v0.2

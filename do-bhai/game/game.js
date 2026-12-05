@@ -336,12 +336,7 @@ function updateBro(b, dt){
   if(b.knock > 0){ b.knock -= dt; b.moving = false; return; }
   const ctl = controls(b.id);
   b.prompts = prompts(b);
-  if(!ctl){
-    b.moving = false; if(G.waitBro) return;
-    const lead = bros[G.active], d = dist(b,lead);
-    if(d > 1.5){ moveToward(b, lead, 2.7, dt); if((b.stuck||0) > 2){ b.x = lead.x-.4; b.y = lead.y+.4; b.stuck = 0; } }
-    return;
-  }
+  if(!ctl){ b.moving = false; aiBrother(b, dt); return; }
   let { dx, dy, act } = ctl;
   if(dx || dy){
     if(b.polish){ b.polish = null; float(b,'Customer chala gaya','#ffb37a'); }
@@ -357,6 +352,70 @@ function updateBro(b, dt){
   for(let k=G.bottles.length-1;k>=0;k--){ const t = G.bottles[k]; if(Math.hypot(t.x-b.x,t.y-b.y) < .5 && b.bottles < 15){ G.bottles.splice(k,1); b.bottles++; float(b,'+bottle','#9fd8ff'); } }
   if(b.polish) b.polish.t += dt;
   if(act){ const p = b.prompts[0]; if(p) p.act(); else float(b,'…','#ccc'); }
+}
+
+
+
+function bfsPath(from, to){
+  const fx = Math.floor(from.x), fy = Math.floor(from.y), tx = Math.floor(to.x), ty = Math.floor(to.y);
+  const ok = (x,y) => x>=0 && y>=0 && x<W && y<H && !block[y][x] && isWalkTile(x,y);
+  const prev = new Int32Array(W*H).fill(-1); const q = [fy*W+fx]; prev[fy*W+fx] = fy*W+fx; let found = false;
+  for(let qi=0; qi<q.length; qi++){ const c = q[qi], cx_ = c%W, cy_ = (c/W)|0; if(cx_===tx && cy_===ty){ found = true; break; }
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx = cx_+dx, ny = cy_+dy; if(!ok(nx,ny) && !(nx===tx&&ny===ty)) continue; const n = ny*W+nx; if(prev[n] !== -1) continue; prev[n] = c; q.push(n); } }
+  if(!found) return null; const out = []; let c = ty*W+tx; while(c !== fy*W+fx){ out.push({ x:c%W+.5, y:((c/W)|0)+.5 }); c = prev[c]; } return out.reverse();
+}
+function navTo(e, t, sp, dt){ // straight line when close/clear, BFS path otherwise
+  if(dist(e,t) < 2.5) return moveToward(e, t, sp, dt);
+  const key = Math.floor(t.x)+','+Math.floor(t.y);
+  if(!e.nav || e.nav.key !== key || (e.nav.age += dt) > 1.5){ e.nav = { key, age:0, path: bfsPath(e,t) || [] }; }
+  const P_ = e.nav.path; while(P_.length > 1 && dist(e,P_[0]) < .45) P_.shift();
+  if(!P_.length) return moveToward(e, t, sp, dt);
+  moveToward(e, P_.length > 1 ? P_[0] : t, sp, dt); return false;
+}
+/* ------------------------------------------------------------ SINGLE PLAYER: the AI brother */
+function aiStatus(){ const M = G.mission; if(M && ['chor','tiffin','ledger'].includes(M.id)) return 'helping with mission';
+  return G.waitBro ? 'waiting' : G.aiWork ? 'working (bottles)' : 'following'; }
+function aiBrother(b, dt){
+  const lead = bros[G.active], M = G.mission, go = (t, sp=2.9) => navTo(b, t, sp, dt);
+  const follow = (gap=1.5) => { if(dist(b,lead) > gap){ go(lead, dist(b,lead) > 6 ? 3.2 : 2.7); if((b.stuck||0) > 2){ b.x = lead.x-.4; b.y = lead.y+.4; b.stuck = 0; } } };
+  b.prompts = [];
+  // --- mission assists
+  if(M && M.phase >= 1){
+    if(M.id === 'chor' && M.thief){ const T = M.thief, d = Math.max(.1, dist(T,lead));
+      const cut = { x:T.x + (T.x-lead.x)/d*2.5, y:T.y + (T.y-lead.y)/d*2.5 }; go(free(cut.x,cut.y) && dist(b,T) > 2 ? cut : T, 3.25);
+      if(b.aiT === undefined || (b.aiT -= dt) < 0){ b.aiT = 6; float(b, pick(['Idhar se, Bhaiya!','Main aage se gherta hoon!','Rok usko!']), '#ffd35a'); } return; }
+    if(M.id === 'tiffin' && M.stops){ let best = null, bd = -1;
+      M.stops.forEach((s2,i) => { if(!M.done[i]){ const dl = dist(s2,lead); if(dl > bd){ bd = dl; best = s2; } } });
+      if(best && M.stops.filter((s2,i) => !M.done[i]).length > 1){ go(best, 3.0); return; } }
+    if(M.id === 'packet'){ return; }
+    if(M.id === 'ledger'){
+      if(M.phase === 1){
+        if(b.id === 1){ // AI Kabir runs the distraction once Arjun is close to the site
+          const g = M.guard; if(dist(b,g) > 2.2) go({ x:g.x-1.6, y:g.y+1.4 }, 2.8);
+          else if(M.distract <= 0 && dist(lead, P.siteDoor) < 9.5){ M.distract = 7; float(b, '"Dekho dekho! Bandar ka naach!"', '#ffe08a'); }
+        } else { // AI Arjun sneaks in while the player's Kabir distracts
+          if(M.distract > 1.5){ if(go(P.siteDoor, 3.0) || near(b,P.siteDoor,1.2)){ const pr = M.prompt(b); if(pr && /ledger/.test(pr.label)) pr.act(); } }
+          else if(dist(b,P.siteDoor) < 6) go({ x:43, y:36 }, 2.5);
+          else follow(2.5);
+        }
+        return; }
+      if(M.phase === 2){ go(P.platform, 3.1); return; }
+    }
+  }
+  if(G.waitBro) return;
+  // --- protect: heavy trunk, night gang, police heat
+  if(lead.carry && lead.carry.heavy){ follow(1.0); return; }
+  if((hour() >= 20 && !G.hasRoom) || G.heat > 0){ follow(1.3); return; }
+  // --- feed himself
+  if(b.hunger < 25 && b.pocket >= 15){ const f = [P.vada,P.pani,P.pani2].reduce((a,c) => dist(c,b) < dist(a,b) ? c : a);
+    if(near(b,f,1.2)){ const fee = f===P.vada ? 15 : 20; b.pocket -= fee; b.hunger = Math.min(100, b.hunger + (fee===15?35:20)); float(b,`-₹${fee} 😋`,'#ffb37a'); } else go(f); return; }
+  // --- work mode: scavenge bottles, sell at the kabadiwala
+  if(G.aiWork){
+    if(b.bottles >= 8){ if(near(b,P.kabadi,1.5)){ const a = b.bottles*3; b.bottles = 0; earn(b, a, `${b.name} sold bottles on his own.`); } else go(P.kabadi, 2.6); return; }
+    let bt = null, bd = 16; for(const x of G.bottles){ const d = dist(x,b); if(d < bd){ bd = d; bt = x; } }
+    if(bt){ go(bt, 2.6); for(let k=G.bottles.length-1;k>=0;k--){ const t = G.bottles[k]; if(Math.hypot(t.x-b.x,t.y-b.y) < .5){ G.bottles.splice(k,1); b.bottles++; } } return; }
+  }
+  follow();
 }
 
 /* ------------------------------------------------------------ PAKYA (night gang) */
@@ -576,6 +635,7 @@ function begin(mode, cont){
   if(cont && load()){ G.mode = mode; toast(`Welcome back. Day ${G.day}.`); return; }
   say([{ who:'kabir', title:'DO BHAI — The Invisible City', text:'Three months ago the Dhamangaon dam broke and the river took the village.\n\nArjun (15) and Kabir (9) got off the train at Churchgate with ₹300 and the address of the bungalow where Aai worked as a cook. The guard there said: "Woh chor thi. Bhaag gayi." (She was a thief. She ran.)\n\nNow home is a blue tarp behind Shanti Niwas chawl, a steel dabba for savings, and each other.' },
        { who:'arjun', title:'How the city works', text:'• Nobody sees street kids. Police only notice you when you do something VISIBLE: selling at signals, carrying contraband. Get noticed and you get ★ heat.\n• Work: boot polish (platform), coolie bags (train → taxi stand), gajra at RED lights, bottles → kabadi, bricks at the site, balloons on the beach, gully cricket at the maidan.\n• Eat and drink chai or you collapse. Deposit money at HOME. Pakya robs a brother he finds ALONE at night.\n• Gold ◆ markers are STORY MISSIONS. Follow the arrow and the minimap.' },
+       ...(mode==='solo' ? [{ who:'kabir', title:'Single player', text:'You play Arjun. Kabir is your AI partner. He follows you, helps lift heavy trunks, sticks close at night, cuts off thieves, splits deliveries, and runs the distraction in the heist.\n\nQ: switch to playing Kabir  ·  F: tell him to wait / follow  ·  G: send him to collect bottles and earn on his own.' }] : []),
        { who:'dabbawala', title:'Mission 1', text:'Salim Chacha at the vada pav cart (north-west, by Marine Lines) wants to talk to Kabir. Gold marker ◆.' }]);
 }
 function update(dt){
@@ -596,11 +656,12 @@ function update(dt){
   if(G.card){ if(take('Enter')||take('Space')||take('KeyE')||take('NumpadEnter')||take('Slash')){ const f = G.card.then; G.card = G.cards.shift() || null; if(f) f(); } return; }
   if(take('KeyP')) G.paused = !G.paused; if(G.paused) return;
   if(G.mode==='solo' && take('KeyQ')){ G.active = 1-G.active; toast(`Now playing as ${bros[G.active].name}.`); }
+  if(G.mode==='solo' && take('KeyG')){ G.aiWork = !G.aiWork; G.waitBro = false; toast(G.aiWork ? `${other(bros[G.active]).name} goes off collecting bottles. "Shaam ko milte hain, Bhaiya!"` : `${other(bros[G.active]).name} sticks with you again.`); }
   if(G.mode==='solo' && take('KeyF')){ G.waitBro = !G.waitBro; toast(G.waitBro ? `${other(bros[G.active]).name} will wait here.` : `${other(bros[G.active]).name} follows you.`); }
 
   G.minute += dt*3.2; if(G.minute >= 24*60){ sleep(true); return; }
   updateTraffic(dt); updateTrain(dt);
-  bros.forEach(b => { b.hunger = Math.max(0, b.hunger - dt*.32); if(b.hunger <= 0) tire(b, dt*.5); });
+  bros.forEach(b => { const ai = G.mode==='solo' && b.id !== G.active; b.hunger = Math.max(0, b.hunger - dt*.32*(ai?.5:1)); if(b.hunger <= 0) tire(b, dt*.5); });
   if(!G.cricket) bros.forEach(b => updateBro(b, dt)); else updateCricket(dt);
   bros.forEach(b => { if(b.carry && b.carry.kind==='bag'){ b.carry.x = b.x; b.carry.y = b.y; } });
   for(const b of bros) if(b.energy <= 0 && b.knock <= 0){
@@ -785,7 +846,8 @@ function drawHUD(t){
   const panel = (b, x) => { cx.fillStyle = 'rgba(18,12,8,.75)'; rr(x,12,214,86,10); cx.fill();
     txt(`${b.tag} ${b.name}`, x+12, 31, 15, b.col, 'left', true); txt(`₹${b.pocket}`, x+202, 31, 15, '#9ff07a', 'right', true);
     bar(x+12, 50, 190, b.hunger, b.hunger<25?'#ff5a4a':'#e8963a', 'Hunger'); bar(x+12, 76, 190, b.energy, b.energy<25?'#ff5a4a':'#4ab0e8', 'Energy');
-    if(b.visible>0 || G.heat>0) txt('👁 VISIBLE', x+202, 92, 10, '#ff9a7a', 'right', true); };
+    if(b.visible>0 || G.heat>0) txt('👁 VISIBLE', x+202, 92, 10, '#ff9a7a', 'right', true);
+    if(G.mode==='solo') txt(b.id===G.active ? 'YOU' : 'AI · ' + aiStatus(), x+12, 92, 10, b.id===G.active ? '#9ff07a' : '#9fd8ff', 'left', true); };
   panel(bros[0], 12); panel(bros[1], VW-226);
   const cw = 320, x0 = VW/2-cw/2; cx.fillStyle = 'rgba(18,12,8,.75)'; rr(x0,12,cw,86,10); cx.fill();
   txt(`Day ${G.day} · ${fmtTime(G.minute)}${G.rain?' · 🌧':''}`, VW/2, 33, 16, '#fff3da', 'center', true);
@@ -813,7 +875,7 @@ function drawHUD(t){
   for(let i=G.toasts.length-1;i>=0;i--){ const tt = G.toasts[i]; const s = (tt.who?`${tt.who}: `:'') + tt.text; cx.font = '14px system-ui';
     const w = Math.min(VW-260, cx.measureText(s).width+24); cx.globalAlpha = clamp(tt.t,0,1); cx.fillStyle = 'rgba(18,12,8,.82)'; rr(VW/2-w/2, y-20, w, 28, 8); cx.fill();
     cx.save(); cx.beginPath(); cx.rect(VW/2-w/2, y-20, w, 28); cx.clip(); txt(s, VW/2, y-1, 14, '#f6ead2', 'center'); cx.restore(); cx.globalAlpha = 1; y -= 34; }
-  const help = G.mode==='coop' ? 'P1 WASD+E · P2 Arrows + / or Enter · wheel zoom · P pause' : 'WASD/Arrows + E · Q swap · F wait/follow · wheel zoom · P pause';
+  const help = G.mode==='coop' ? 'P1 WASD+E · P2 Arrows + / or Enter · wheel zoom · P pause' : 'WASD/Arrows + E · Q swap brother · F wait/follow · G send brother to work · wheel zoom · P pause';
   txt(help, 14, VH-12, 11, 'rgba(255,240,210,.55)');
 }
 function wrap(s, maxW){ const out = []; s.split('\n').forEach(par => { if(!par){ out.push(''); return; } let line = '';
@@ -852,8 +914,8 @@ function drawTitle(t){
   txt('Nobody in this city sees two street kids. That is exactly why they can see everything.', VW/2, VH*.2+80, 15, 'rgba(255,240,210,.85)', 'center');
   if(!ready()){ txt(`Loading Blender-rendered city… ${loaded}/${total}`, VW/2, VH*.84, 16, '#fff', 'center', true); return; }
   const blink = Math.sin(t*3) > -.3;
-  txt('2 / Enter — Local Co-op     ·     1 — Solo' + (localStorage.getItem('dobhai_save') ? '     ·     C — Continue' : ''), VW/2, VH*.84, 18, blink ? '#fff' : 'rgba(255,255,255,.6)', 'center', true);
-  txt('P1 Arjun: WASD + E      P2 Kabir: Arrow keys + / (or Enter)', VW/2, VH*.84+30, 13, 'rgba(255,240,210,.75)', 'center');
+  txt('1 — Single Player     ·     2 / Enter — Local Co-op' + (localStorage.getItem('dobhai_save') ? '     ·     C — Continue' : ''), VW/2, VH*.84, 18, blink ? '#fff' : 'rgba(255,255,255,.6)', 'center', true);
+  txt('Single player: you are Arjun, Kabir is an AI partner who helps in missions and works on his own (Q swaps).   Co-op: P1 WASD + E, P2 Arrows + /', VW/2, VH*.84+30, 13, 'rgba(255,240,210,.75)', 'center');
 }
 
 /* ------------------------------------------------------------ LOOP */
