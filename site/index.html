@@ -5,7 +5,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Folk with Folks — Tales you can hold.</title>
-<meta name="description" content="A small Mumbai folk-craft studio. Hand-built DIY puppet kits, stop-motion tales, and a Sunday letter. Open the box. Turn the page." />
+<meta name="description" content="A small Mumbai folk-craft studio. DIY puppet kits you build, film and keep. The first kit, Chanakya’s Kit of Wit, is being prototyped: join the waitlist." />
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23C24E3A'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Georgia' font-size='18' font-style='italic' fill='%23F4ECDD'%3Ef%3C/text%3E%3C/svg%3E" />
 
@@ -27,49 +27,6 @@
   }
   .foot-wordmark-img { height: 36px; width: auto; display: block; }
 
-  /* Header cart button */
-  .cart-btn{position:relative;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;
-    background:transparent;border:2px solid transparent;border-radius:999px;cursor:pointer;color:var(--ink);transition:border-color .12s,background-color .12s}
-  .cart-btn:hover{border-color:var(--ink)}
-  .cart-btn svg{width:21px;height:21px}
-  .cart-badge{position:absolute;top:1px;right:1px;min-width:19px;height:19px;padding:0 4px;border-radius:999px;
-    background:var(--terracotta);color:var(--paper);border:1.5px solid var(--ink);
-    font-family:var(--font-body);font-weight:700;font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center}
-
-  /* Scrim + drawer */
-  .drawer-scrim{position:fixed;inset:0;background:rgba(42,36,31,.5);opacity:0;pointer-events:none;transition:opacity .22s;z-index:90}
-  .drawer-scrim.is-open{opacity:1;pointer-events:auto}
-  .cart-drawer{position:fixed;top:0;right:0;height:100%;width:392px;max-width:90vw;z-index:95;
-    background:var(--paper);border-left:2px solid var(--ink);transform:translateX(102%);transition:transform .26s ease;
-    display:flex;flex-direction:column}
-  .cart-drawer.is-open{transform:none}
-  .drawer-head{display:flex;align-items:center;justify-content:space-between;padding:22px 24px;border-bottom:2px solid var(--ink)}
-  .drawer-x{width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:transparent;border:2px solid transparent;border-radius:10px;cursor:pointer;color:var(--ink)}
-  .drawer-x:hover{border-color:var(--ink)}
-  .drawer-x svg{width:20px;height:20px}
-  .drawer-items{flex:1;overflow:auto;padding:16px 24px;display:flex;flex-direction:column;gap:14px}
-  .drawer-row{display:flex;align-items:center;gap:13px}
-  .drawer-swatch{width:52px;height:52px;flex:none;border:2px solid var(--ink);border-radius:11px}
-  .drawer-meta{flex:1;display:flex;flex-direction:column;gap:2px}
-  .drawer-meta strong{font-weight:700;font-size:15px;line-height:1.2}
-  .drawer-meta span{font-size:13px;color:var(--fg2)}
-  .drawer-qty{display:flex;align-items:center;gap:9px}
-  .qty-btn{width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:2px solid var(--ink);border-radius:8px;background:var(--card,#FBF6EB);cursor:pointer;font-weight:700;font-family:var(--font-body);line-height:1}
-  .qty-btn:hover{background:var(--ink-12)}
-  .qty-n{min-width:18px;text-align:center;font-weight:700;font-size:14px}
-  .drawer-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:30px;color:var(--fg2)}
-  .drawer-foot{border-top:2px solid var(--ink);padding:20px 24px;display:flex;flex-direction:column;gap:13px}
-  .drawer-total{display:flex;justify-content:space-between;font-family:var(--font-display);font-weight:800;font-size:21px}
-  .drawer-note{font-size:12px;color:var(--maroon);margin:0;text-align:center}
-  .btn-sm{padding:8px 15px;font-size:14px;border-radius:10px}
-
-  /* Toast */
-  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:120;
-    background:var(--ink);color:var(--paper);border:2px solid var(--ink);border-radius:12px;
-    padding:13px 19px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:9px;
-    box-shadow:4px 4px 0 var(--terracotta);animation:toastIn .2s ease}
-  .toast svg{width:18px;height:18px;color:var(--marigold)}
-  @keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
   [hidden]{display:none !important}
 
   /* Hero: drag to open the box */
@@ -139,7 +96,7 @@
 </script>
 
 </head>
-<body data-tone="warm" data-accent="terracotta">
+<body data-tone="deep" data-accent="terracotta">
 
 <div class="grain-overlay" aria-hidden="true"></div>
 
@@ -206,17 +163,12 @@
         <li><a class="nav-link" href="#kits">Katha kits</a></li>
         <li><a class="nav-link" href="#how">How it works</a></li>
         <li><a class="nav-link" href="#niti">NITI</a></li>
-        <li><a class="nav-link" href="#letter">Sunday letter</a></li>
+        <li><a class="nav-link" href="workshop.html">Workshop</a></li>
+        <li><a class="nav-link" href="#waitlist">Waitlist</a></li>
       </ul>
     </nav>
     <div class="header-actions">
-      <a href="#kits" class="btn btn--ink" style="padding:8px 16px;font-size:14px;border-radius:999px">Open a kit →</a>
-      <button class="cart-btn" id="cart-btn" aria-label="Open cart" onclick="openCart()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
-        </svg>
-        <span class="cart-badge" id="cart-badge" hidden>0</span>
-      </button>
+      <a href="#waitlist" class="btn btn--ink" style="padding:8px 16px;font-size:14px;border-radius:999px">Join the waitlist</a>
     </div>
   </div>
 </header>
@@ -232,8 +184,8 @@
 
         <div class="hero-content" style="text-align: left">
           <span class="eyebrow" style="text-align: center">Folk with Folks · est. Mumbai</span>
-          <h1 class="h-display hero-title" id="hero-title">Tales you can <span class="mark-italic">hold</span>.</h1>
-          <p class="lead hero-lead" id="hero-lead">A small folk-craft studio. We sculpt the puppets, write the tales, and pack them into a box so you can build one with your own hands.</p>
+          <h1 class="h-display hero-title" id="hero-title">A story for <span class="mark-italic">clever hands</span>.</h1>
+          <p class="lead hero-lead" id="hero-lead">Open the box. Build the puppet. Light the set. The tale shows up under your thumb. We just packed the materials.</p>
 
           <div class="hero-actions">
             <a href="#kits" class="btn btn--shadow">Open Chanakya’s Kit <span class="arrow">→</span></a>
@@ -322,7 +274,7 @@
 
       <div class="cast-panel" id="cast-panel"></div>
       <div class="cast-progress" id="cast-progress"></div>
-      <div class="cast-angle" id="cast-angle">0°</div>
+      <div class="cast-angle" id="cast-angle" hidden>0°</div>
     </div>
   </section>
 
@@ -336,7 +288,6 @@
           <span class="eyebrow">Chapter III · katha</span>
           <h2 class="h-display" style="margin-top:14px">A box. A puppet. <span class="mark-italic">A folk tale</span> in your hands.</h2>
         </div>
-        <a href="#" class="btn btn--ghost" style="border:none;padding:6px 0;font-weight:600;color:var(--maroon);text-decoration:underline">See all kits →</a>
       </div>
 
       <div class="kits-grid">
@@ -352,7 +303,7 @@
             <p>Sculpt the strategist who out-thought an empire. Wire armature, clay that never dries, a hand-cut dhoti — and the tale that built Pataliputra.</p>
             <div class="kit-foot">
               <span class="kit-price" style="font-size:15px">Price after the prototype</span>
-              <a href="#letter" class="btn" style="padding:8px 14px;font-size:14px">Join the waitlist</a>
+              <a href="#waitlist" class="btn" style="padding:8px 14px;font-size:14px">Join the waitlist</a>
             </div>
           </div>
         </article>
@@ -367,8 +318,8 @@
             <h3 class="h-display">Tenali’s <span class="mark-italic">Kit of Mischief</span></h3>
             <p>The jester-poet who made a king laugh and think. A grin you sculpt with your thumb, and eight shot cards for his first film.</p>
             <div class="kit-foot">
-              <span class="kit-price" style="color:var(--ink-45)">₹ 1,480</span>
-              <a href="#letter" class="btn btn--marigold" style="padding:8px 14px;font-size:14px">Tell me first</a>
+              <span class="kit-price" style="font-size:15px">After Chanakya ships</span>
+              <a href="#waitlist" class="btn btn--marigold" style="padding:8px 14px;font-size:14px">Tell me first</a>
             </div>
           </div>
         </article>
@@ -383,8 +334,8 @@
             <h3 class="h-display">Vikram and Betal’s <span class="mark-italic">Kit of Riddles</span></h3>
             <p>A king, a spirit on his back and twenty-five tales by moonlight, all but the last ending in a riddle. The waitlist is the way in.</p>
             <div class="kit-foot">
-              <span class="kit-price" style="color:var(--ink-45)">₹ 1,480</span>
-              <a href="#letter" class="btn btn--ink" style="padding:8px 14px;font-size:14px">Tell me first</a>
+              <span class="kit-price" style="font-size:15px">After Chanakya ships</span>
+              <a href="#waitlist" class="btn btn--ink" style="padding:8px 14px;font-size:14px">Tell me first</a>
             </div>
           </div>
         </article>
@@ -429,14 +380,15 @@
           <ul class="niti-facts">
             <li><strong>A child is the Overseer.</strong> They wear Chanakya’s badge, read every card aloud and judge. They win only if the country prospers.</li>
             <li><strong>3 to 12 players,</strong> best at 4 to 6. 100 cards, each with a side for a child and a side for the grown-ups.</li>
+            <li><strong>Choosing for yourself pays.</strong> It earns you tokens and costs the country. The richest citizen wins, but only if the country is still standing.</li>
             <li><strong>One bead on a track from 0 to 20.</strong> Below 7 the country falls; at 15 it prospers.</li>
           </ul>
         </div>
         <div class="niti-rounds">
-          <div class="round" style="--c:var(--terracotta)"><b>Saam</b><span>words</span><p>Win one other player to your side before a decision locks.</p></div>
+          <div class="round" style="--c:var(--terracotta)"><b>Saam</b><span>words</span><p>Someone must back your choice, or it goes back and the bead drops.</p></div>
           <div class="round" style="--c:var(--marigold)"><b>Daam</b><span>gifts</span><p>Tokens become money. Every secret offer is revealed in the end.</p></div>
-          <div class="round" style="--c:var(--maroon)"><b>Dand</b><span>consequence</span><p>Every decision carries a printed punishment as well as a reward.</p></div>
-          <div class="round" style="--c:var(--neem)"><b>Bhed</b><span>the crack</span><p>The Overseer secretly splits the table. Division costs the country.</p></div>
+          <div class="round" style="--c:var(--maroon)"><b>Dand</b><span>consequence</span><p>Every loss to the country is one step bigger.</p></div>
+          <div class="round" style="--c:var(--neem)"><b>Bhed</b><span>the crack</span><p>The table splits into two sides, and only your own side may back you.</p></div>
         </div>
       </div>
     </div>
@@ -451,8 +403,8 @@
         <div>
           <span class="eyebrow">Where it stands</span>
           <h2 class="h-display" style="margin-top:14px">Designed on paper. <span class="mark-italic">The first box gets cut next.</span></h2>
-          <p class="lead" style="margin-top:14px">Every picture on this page is a render of a box that is not built yet. When the first one is cut, built and timed by a nine-year-old, you will see real hands here. The letter tells you first.</p>
-          <a href="#letter" class="btn btn--shadow" style="margin-top:22px">Tell me when it’s real <span class="arrow">→</span></a>
+          <p class="lead" style="margin-top:14px">Every picture on this page is a render of a box that is not built yet. When the first one is cut, built and timed by a nine-year-old, you will see real hands here. People on the waitlist hear first.</p>
+          <a href="#waitlist" class="btn btn--shadow" style="margin-top:22px">Tell me when it’s real <span class="arrow">→</span></a>
         </div>
         <ul class="status-list">
           <li class="done">Full-size dielines for three kits</li>
@@ -483,18 +435,24 @@
   <!-- ============================================================
        NEWSLETTER
   ============================================================ -->
-  <section id="letter">
+  <section id="waitlist">
     <div class="wrap">
       <div class="news-card reveal">
         <div>
-          <span class="eyebrow">The Sunday letter</span>
-          <h2 class="h-display" style="margin:14px 0 8px">One tale, one tool, <span class="mark-italic">one Sunday.</span></h2>
-          <p>A folk tale and a small thing to make with it, slipped into your inbox every weekend. Free. Forever. Reply to any letter — Vyom reads them all.</p>
-          <p class="news-note">No marketing theatre. The first letter carries a free storyboard pack.</p>
+          <span class="eyebrow">The waitlist</span>
+          <h2 class="h-display" style="margin:14px 0 8px">Be there when <span class="mark-italic">the first box opens.</span></h2>
+          <p>The first boxes will be a small, numbered run. Tell us what you want and we write back when it is real. No payment now, and no promise to buy.</p>
+          <p class="news-note">This page stores nothing. The button writes a message, and you send it to us yourself on WhatsApp. Under 18? Ask a grown-up to send it.</p>
         </div>
-        <form class="news-form" onsubmit="event.preventDefault(); this.querySelector('button').textContent='✓ Slipped under your door'; this.querySelector('button').disabled=true;">
-          <input type="email" required placeholder="your@email.com" autocomplete="email" />
-          <button type="submit" class="btn btn--ink" style="border-radius:14px">Slip me the letter →</button>
+        <form class="news-form" id="wait-form">
+          <label>Your first name <input name="name" required maxlength="60" autocomplete="given-name" /></label>
+          <label>I’m interested in
+            <select name="what"><option>Chanakya’s Kit of Wit</option><option>A workshop in Mumbai</option><option>Workshops or kits for my school or group</option><option>Tenali’s Kit of Mischief</option><option>Vikram and Betal’s Kit of Riddles</option></select>
+          </label>
+          <label>For
+            <select name="who"><option>Someone aged 9 to 13</option><option>Someone aged 14 to 17</option><option>An adult</option><option>A group or class</option></select>
+          </label>
+          <button type="submit" class="btn btn--ink">Join on WhatsApp <span class="arrow">→</span></button>
         </form>
       </div>
     </div>
@@ -523,7 +481,7 @@
         <div class="foot-wordmark-tag">
           <img src="assets/logo-wordmark-08.png" alt="Folk with Folks" class="foot-wordmark-img" />
         </div>
-        <p class="foot-tag">A small folk-craft studio in Mumbai. Kits, films, and a Sunday letter — every order leaves my desk.</p>
+        <p class="foot-tag">A small folk-craft studio in Mumbai. Puppet kits, workshops and stop-motion films.</p>
       </div>
       <div class="foot-col">
         <h4>The house</h4>
@@ -531,23 +489,23 @@
           <li><a href="#cast">The cast</a></li>
           <li><a href="#kits">Katha kits</a></li>
           <li><a href="#studio">The studio</a></li>
-          <li><a href="#letter">Sunday letter</a></li>
+          <li><a href="#waitlist">Waitlist</a></li>
         </ul>
       </div>
       <div class="foot-col">
         <h4>Make</h4>
         <ul>
-          <li><a href="#">YouTube</a></li>
-          <li><a href="#">Instagram</a></li>
-          <li><a href="#">Free storyboard pack</a></li>
+          <li><a href="workshop.html">Workshop in Mumbai</a></li>
+          <li><a href="chanakya/">Chanakya’s build guide</a></li>
+          <li><a href="https://www.instagram.com/folkwithfolks/" target="_blank" rel="noopener">Instagram</a></li>
+          <li><a href="https://wa.me/919930210405" target="_blank" rel="noopener">WhatsApp</a></li>
         </ul>
       </div>
       <div class="foot-col">
         <h4>Fine print</h4>
         <ul>
-          <li><a href="#">Shipping</a></li>
-          <li><a href="#">Returns</a></li>
-          <li><a href="#">Privacy</a></li>
+          <li>Nothing is on sale yet, and this site takes no payments.</li>
+          <li>It stores nothing you type.</li>
         </ul>
       </div>
     </div>
@@ -560,43 +518,6 @@
 </footer>
 
 <!-- ============================================================
-     CART DRAWER + TOAST
-============================================================ -->
-<div class="drawer-scrim" id="drawer-scrim" onclick="closeCart()"></div>
-<aside class="cart-drawer" id="cart-drawer" aria-label="Your box" aria-hidden="true">
-  <div class="drawer-head">
-    <strong class="h-display" style="font-size:20px">Your box</strong>
-    <button class="drawer-x" aria-label="Close" onclick="closeCart()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-    </button>
-  </div>
-  <div class="drawer-items" id="drawer-items"></div>
-  <div class="drawer-empty" id="drawer-empty">
-    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="opacity:.5"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-    <p style="margin:0">Your box is empty.<br/>Pick a tale to begin.</p>
-    <a href="#kits" class="btn btn--ghost btn-sm" onclick="closeCart()">Browse the kits →</a>
-  </div>
-  <div class="drawer-foot" id="drawer-foot" hidden>
-    <div class="drawer-total"><span>Total</span><span id="drawer-total">₹ 0</span></div>
-    <button class="btn btn--shadow" style="width:100%;justify-content:center" onclick="checkout()">Pack &amp; checkout →</button>
-    <p class="drawer-note">Hand-packed in Mumbai · ships in 3–4 days</p>
-  </div>
-</aside>
-
-<div class="toast" id="toast" hidden></div>
-
-<!-- ============================================================
-     TWEAKS PANEL mount
-============================================================ -->
-<div id="tweaks-root"></div>
-
-<!-- React + Babel for the Tweaks panel -->
-<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
-<script type="text/babel" src="tweaks-panel.jsx"></script>
-
-<!-- ============================================================
      REVEAL OBSERVER
 ============================================================ -->
 <script>
@@ -604,106 +525,6 @@
     entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
   }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-</script>
-
-<!-- ============================================================
-     TWEAKS APP — small controls panel that re-themes the page
-============================================================ -->
-<script type="text/babel">
-  const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
-    "tone": "deep",
-    "lighting": "studio",
-    "turns": 1,
-    "torana": false,
-    "heroCopy": "clever",
-    "showAngle": false
-  }/*EDITMODE-END*/;
-
-  const HERO_COPY = {
-    tales:    { title: 'Tales you can <em>hold</em>.',
-                lead:  'A small folk-craft studio. We sculpt the puppets, write the tales, and pack them into a box so you can build one with your own hands.' },
-    clever:   { title: 'A story for <em>clever hands</em>.',
-                lead:  'Open the box. Build the puppet. Light the set. The tale shows up under your thumb — we just packed the materials.' },
-    open:     { title: 'Open <em>the box</em>.',
-                lead:  'One kit. One folk tale. One rainy afternoon. Hand-sculpted figures, hand-printed cards, and a script that builds itself as you go.' },
-  };
-
-  function App() {
-    const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
-
-    // Apply theme tweaks to the body + custom CSS vars
-    React.useEffect(() => {
-      document.body.dataset.tone = t.tone;
-      const torana = document.getElementById('cast-torana');
-      if (torana) torana.classList.toggle('on', !!t.torana);
-      const angle = document.getElementById('cast-angle');
-      if (angle) angle.style.display = t.showAngle ? '' : 'none';
-      // dispatch a custom event the 3D scene listens to
-      window.dispatchEvent(new CustomEvent('tweaks:update', { detail: t }));
-      // hero copy
-      const c = HERO_COPY[t.heroCopy] || HERO_COPY.tales;
-      const titleEl = document.getElementById('hero-title');
-      const leadEl  = document.getElementById('hero-lead');
-      if (titleEl) titleEl.innerHTML = c.title.replace(/<em>(.*?)<\/em>/, '<span class="mark-italic">$1</span>');
-      if (leadEl)  leadEl.textContent  = c.lead;
-    }, [t.tone, t.torana, t.showAngle, t.heroCopy, t.lighting, t.turns]);
-
-    return (
-      <TweaksPanel title="Tweaks">
-        <TweakSection label="Stage" />
-        <TweakRadio
-          label="Hero copy"
-          value={t.heroCopy}
-          options={[
-            { value: 'tales',  label: 'Tales' },
-            { value: 'clever', label: 'Clever' },
-            { value: 'open',   label: 'Open' },
-          ]}
-          onChange={(v) => setTweak('heroCopy', v)}
-        />
-        <TweakRadio
-          label="Paper tone"
-          value={t.tone}
-          options={[
-            { value: 'warm', label: 'Paper' },
-            { value: 'deep', label: 'Deep' },
-          ]}
-          onChange={(v) => setTweak('tone', v)}
-        />
-
-        <TweakSection label="The cast (3D)" />
-        <TweakRadio
-          label="Tabletop light"
-          value={t.lighting}
-          options={[
-            { value: 'warm',   label: 'Warm' },
-            { value: 'studio', label: 'Studio' },
-            { value: 'dusk',   label: 'Dusk' },
-          ]}
-          onChange={(v) => setTweak('lighting', v)}
-        />
-        <TweakRadio
-          label="Turns per char"
-          value={String(t.turns)}
-          options={[
-            { value: '0.5', label: '½' },
-            { value: '1',   label: '1' },
-            { value: '1.5', label: '1½' },
-          ]}
-          onChange={(v) => setTweak('turns', parseFloat(v))}
-        />
-        <TweakToggle label="Torana backdrop"  value={t.torana}    onChange={(v) => setTweak('torana', v)} />
-        <TweakToggle label="Angle readout"    value={t.showAngle} onChange={(v) => setTweak('showAngle', v)} />
-      </TweaksPanel>
-    );
-  }
-
-  // Mount when React + Babel + tweaks-panel are ready
-  const mountTweaks = () => {
-    if (!window.useTweaks || !window.TweaksPanel) { return setTimeout(mountTweaks, 60); }
-    ReactDOM.createRoot(document.getElementById('tweaks-root')).render(<App />);
-  };
-  mountTweaks();
 </script>
 
 <!-- ============================================================
@@ -721,8 +542,8 @@ const CHARACTERS = [
   {
     name: 'Chanakya', nameHTML: '<em>Chanakya</em>', sub: 'The strategist',
     url: 'assets/models/chanakya.glb', yaw: 0, accent: 0xC24E3A,
-    kitNo: '01', kitName: 'Chanakya’s Kit of Wit', price: 1480,
-    swatch: 'var(--terracotta)', available: false, btnClass: '',
+    kitNo: '01', kitName: 'Chanakya’s Kit of Wit',
+    swatch: 'var(--terracotta)', btnClass: '',
     tags: ['Ages 9+', 'Wire + clay', 'Prototype next'],
     captions: [
       { at: 0.00, text: 'The face that out-thought an empire.' },
@@ -734,8 +555,8 @@ const CHARACTERS = [
   {
     name: 'Tenali Rama', nameHTML: '<em>Tenali</em> Rama', sub: 'The jester-philosopher',
     url: 'assets/models/tenali.glb', yaw: 0, accent: 0xE8A33D,
-    kitNo: '02', kitName: 'Tenali’s Kit of Mischief', price: 1480,
-    swatch: 'var(--marigold)', available: false, btnClass: 'btn--marigold',
+    kitNo: '02', kitName: 'Tenali’s Kit of Mischief',
+    swatch: 'var(--marigold)', btnClass: 'btn--marigold',
     tags: ['Ages 9+', 'Wire + clay', 'Draft'],
     captions: [
       { at: 0.00, text: 'Wisdom wrapped in a wide grin.' },
@@ -773,15 +594,12 @@ function resizeSection() {
 resizeSection();
 
 // Build the dossier panel (right side) per character
-const inr = n => n.toLocaleString('en-IN');
 CHARACTERS.forEach((ch, i) => {
   const capsHTML = ch.captions
     .map(c => `<li class="cap" data-idx="${i}" data-at="${c.at}">${c.text}</li>`).join('');
   const tagsHTML = (ch.tags || [])
     .map(t => `<span class="tag">${t}</span>`).join('');
-  const cta = ch.available
-    ? `<button type="button" class="btn ${ch.btnClass}" onclick="addToCart('${ch.kitName}', ${ch.price}, '${ch.swatch}')">Build this one — ₹ ${inr(ch.price)} <span class="arrow">→</span></button>`
-    : `<a href="#letter" class="btn ${ch.btnClass}">Join the waitlist <span class="arrow">→</span></a>`;
+  const cta = `<a href="#waitlist" class="btn ${ch.btnClass}">Join the waitlist <span class="arrow">→</span></a>`;
 
   const d = document.createElement('div');
   d.className = 'dossier'; d.dataset.idx = i;
@@ -839,7 +657,7 @@ function applyLighting(name) {
   rim.color.setHex(p.rim[0]); rim.intensity = p.rim[1]; rim.position.set(p.rim[2], p.rim[3], p.rim[4]);
   hemi.color.setHex(p.hemi[0]); hemi.groundColor.setHex(p.hemi[1]); hemi.intensity = p.hemi[2];
 }
-applyLighting('warm');
+applyLighting('studio');
 
 // shadow floor
 const ground = new THREE.Mesh(
@@ -998,92 +816,15 @@ function resize() {
 addEventListener('resize', () => { resizeSection(); resize(); }, { passive: true });
 resize();
 
-// Tweaks updates
-window.addEventListener('tweaks:update', (e) => {
-  const t = e.detail || {};
-  if (typeof t.turns === 'number') cfg.TURNS = t.turns;
-  if (typeof t.lighting === 'string') applyLighting(t.lighting);
-});
 </script>
 
-<!-- ============================================================
-     CART LOGIC
-============================================================ -->
+<script src="contact.js"></script>
 <script>
-  const cart = [];
-  const fmt = n => '₹ ' + n.toLocaleString('en-IN');
-
-  function addToCart(name, price, swatch) {
-    const existing = cart.find(i => i.name === name);
-    if (existing) existing.qty++;
-    else cart.push({ name, price, swatch, qty: 1 });
-    renderCart();
-    toast(`Added “${name}” to your box`);
-    openCart();
-  }
-  function changeQty(name, delta) {
-    const it = cart.find(i => i.name === name);
-    if (!it) return;
-    it.qty += delta;
-    if (it.qty <= 0) cart.splice(cart.indexOf(it), 1);
-    renderCart();
-  }
-  function renderCart() {
-    const count = cart.reduce((s, i) => s + i.qty, 0);
-    const total = cart.reduce((s, i) => s + i.qty * i.price, 0);
-    const badge = document.getElementById('cart-badge');
-    badge.textContent = count;
-    badge.hidden = count === 0;
-
-    const items = document.getElementById('drawer-items');
-    const empty = document.getElementById('drawer-empty');
-    const foot  = document.getElementById('drawer-foot');
-    items.innerHTML = '';
-    if (cart.length === 0) {
-      empty.style.display = ''; foot.hidden = true; return;
-    }
-    empty.style.display = 'none'; foot.hidden = false;
-    cart.forEach(it => {
-      const row = document.createElement('div');
-      row.className = 'drawer-row';
-      row.innerHTML = `
-        <div class="drawer-swatch" style="background:${it.swatch}"></div>
-        <div class="drawer-meta"><strong>${it.name}</strong><span>${fmt(it.price)}</span></div>
-        <div class="drawer-qty">
-          <button class="qty-btn" aria-label="Less">–</button>
-          <span class="qty-n">${it.qty}</span>
-          <button class="qty-btn" aria-label="More">+</button>
-        </div>`;
-      const [minus, , plus] = row.querySelectorAll('.qty-btn, .qty-n');
-      row.querySelectorAll('.qty-btn')[0].onclick = () => changeQty(it.name, -1);
-      row.querySelectorAll('.qty-btn')[1].onclick = () => changeQty(it.name, +1);
-      items.appendChild(row);
-    });
-    document.getElementById('drawer-total').textContent = fmt(total);
-  }
-  function openCart() {
-    document.getElementById('cart-drawer').classList.add('is-open');
-    document.getElementById('cart-drawer').setAttribute('aria-hidden', 'false');
-    document.getElementById('drawer-scrim').classList.add('is-open');
-  }
-  function closeCart() {
-    document.getElementById('cart-drawer').classList.remove('is-open');
-    document.getElementById('cart-drawer').setAttribute('aria-hidden', 'true');
-    document.getElementById('drawer-scrim').classList.remove('is-open');
-  }
-  let toastTimer;
-  function toast(msg) {
-    const el = document.getElementById('toast');
-    el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>${msg}`;
-    el.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, 2400);
-  }
-  function checkout() {
-    toast('This is a demo — no real checkout 🙂');
-  }
-  addEventListener('keydown', e => { if (e.key === 'Escape') closeCart(); });
-  renderCart();
+  document.getElementById("wait-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    sendToUs(`Hello Folk with Folks. Please add me to the waitlist. Name: ${f.get("name").trim()}. Interested in: ${f.get("what")}. For: ${f.get("who")}.`);
+  });
 </script>
 
 </body>

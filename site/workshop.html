@@ -66,8 +66,8 @@
   </section>
 
   <section id="book">
-    <h2>Hold a seat</h2>
-    <p>Fill this in and it opens a WhatsApp message to us. We reply with payment details. Your seat is held once you have paid.</p>
+    <h2 id="ws-title">Want to come?</h2>
+    <p><span id="ws-how">Dates are not fixed yet. Tell us who is coming on WhatsApp and we will write back when there is one. No payment now.</span></p>
     <form class="ws-form" id="ws-form">
       <label>Your name <input name="name" required autocomplete="name" /></label>
       <label>Seats
@@ -76,28 +76,32 @@
       <label>Who is building?
         <select name="who"><option>Adult or teen, 14 and over</option><option>A child aged 9 to 13, with a grown-up</option><option>A mix of both</option></select>
       </label>
-      <button class="btn btn--shadow" type="submit" id="ws-go">Hold my seat</button>
-      <p class="ws-note" id="ws-note">Refund in full if we cancel, or if you tell us three days before.</p>
+      <button class="btn btn--shadow" type="submit" id="ws-go">Tell me the date</button>
+      <p class="ws-note" id="ws-note" hidden>Refund in full if we cancel, or if you tell us three days before.</p>
     </form>
   </section>
 
   <footer class="ws-note" style="padding: 32px 0 64px;">Folk with Folks · Mumbai · Tales you can hold.</footer>
 </main>
 
+<script src="contact.js"></script>
 <script>
-  // Fill these five in. Leave WHATSAPP empty and the button shows "Booking opens soon".
-  const WS = { DATE: "", AREA: "", PRICE: "", SEATS: "12", WHATSAPP: "" }; // WHATSAPP: digits with country code, e.g. 9198XXXXXXXX
+  // Fill these four in once a workshop is booked. The contact number lives in contact.js.
+  const WS = { DATE: "", AREA: "", PRICE: "", SEATS: "12" };
 
   const set = (id, v) => { if (v) document.getElementById(id).textContent = v; };
   set("f-date", WS.DATE); set("f-area", WS.AREA); set("f-price", WS.PRICE && "₹" + WS.PRICE); set("f-seats", WS.SEATS && WS.SEATS + " seats");
 
-  const go = document.getElementById("ws-go");
-  if (!WS.WHATSAPP) { go.disabled = true; go.textContent = "Booking opens soon"; }
+  if (WS.DATE) {
+    set("ws-title", "Hold a seat"); set("ws-go", "Hold my seat");
+    set("ws-how", "Fill this in and send it to us on WhatsApp. We reply with payment details. Your seat is held once you have paid.");
+    document.getElementById("ws-note").hidden = false;
+  }
   document.getElementById("ws-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
-    const msg = `Hello Folk with Folks. I would like ${f.get("seats")} seat(s) for the puppet workshop${WS.DATE ? " on " + WS.DATE : ""}. Name: ${f.get("name")}. Building: ${f.get("who")}.`;
-    window.open("https://wa.me/" + WS.WHATSAPP + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+    const msg = `Hello Folk with Folks. I would like ${f.get("seats")} seat(s) for the puppet workshop${WS.DATE ? " on " + WS.DATE : ", when there is a date"}. Name: ${f.get("name")}. Building: ${f.get("who")}.`;
+    sendToUs(msg);
   });
 </script>
 </body>
