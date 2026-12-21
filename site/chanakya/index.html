@@ -117,12 +117,8 @@
   <footer class="ws-note" style="padding: 32px 0 64px;">Folk with Folks · Mumbai · Tales you can hold.</footer>
 </main>
 
+<script src="../contact.js"></script>
 <script>
-  // Fill in the WhatsApp number (digits with country code, e.g. 9198XXXXXXXX). Empty: the button says "Sending opens soon".
-  const FILM = { WHATSAPP: "" };
-
-  const go = document.getElementById("film-go");
-  if (!FILM.WHATSAPP) { go.disabled = true; go.textContent = "Sending opens soon"; }
   document.getElementById("film-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
@@ -130,7 +126,7 @@
       (f.get("builder") ? `. Built by: ${f.get("builder")}` : "") +
       `. I am the parent or guardian (or the builder). The film shows hands and the puppet only. ` +
       (f.get("show") ? "You may show it on Folk with Folks pages." : "Please only watch it, do not post it.");
-    window.open("https://wa.me/" + FILM.WHATSAPP + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+    sendToUs(msg);
   });
 </script>
 </body>
