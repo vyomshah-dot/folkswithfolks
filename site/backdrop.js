@@ -1,5 +1,5 @@
 // The printed-cloth background on every page. Block-print motifs shy away from the cursor and take colour,
-// a marigold garland swings from it, and a click stamps a print. It sleeps when nothing moves.
+// and a click stamps a print. It sleeps when nothing moves.
 (() => {
   const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue("--" + n).trim();
   const INK = col("ink"), DYE = ["terracotta", "marigold", "indigo", "neem", "maroon"].map(col);
@@ -12,8 +12,8 @@
   cv.setAttribute("aria-hidden", "true"); cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none";
   document.body.append(cv);
 
-  const GAP = 68, REACH = 170, BEADS = 11, LINK = 13;
-  let W, H, prints, stamps = [], beads = null, glow = 0, awake = false, last = 0;
+  const GAP = 68, REACH = 170;
+  let W, H, prints, stamps = [], awake = false, last = 0;
   const hand = {x: -999, y: -999, speed: 0};
   function size() {
     const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
@@ -39,28 +39,14 @@
     }
     stamps = stamps.filter(s => (s.life -= .012 * t) > 0);
     for (const s of stamps) { busy = true; const pop = 3.4 + 1.6 * Math.max(0, s.life - .85) / .15; print(s.x, s.y - (scrollY - s.top), pop, s.a, SHAPE[s.k], DYE[s.k], Math.min(.55, s.life)); }
-    if (beads) busy = garland(t) || busy;
     if (busy || hand.speed > .1) requestAnimationFrame(frame); else awake = false;
   }
   function print(x, y, s, a, path, ink, alpha) { g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); g.globalAlpha = alpha; g.fillStyle = ink; g.fill(path, "evenodd"); g.restore(); }
-  function garland(t) {
-    glow = Math.max(0, Math.min(1, glow + (hand.speed > .6 ? .12 : -.018) * t));
-    if (!glow) { beads = null; return false; }
-    for (const b of beads) { const vx = (b.x - b.px) * .93, vy = (b.y - b.py) * .93; b.px = b.x; b.py = b.y; b.x += vx; b.y += vy + .55; }
-    for (let n = 0; n < 8; n++) {
-      beads[0].x = hand.x; beads[0].y = hand.y;
-      for (let i = 1; i < BEADS; i++) { const a = beads[i - 1], b = beads[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, k = (d - LINK) / d; b.x -= dx * k; b.y -= dy * k; }
-    }
-    g.globalAlpha = glow * .85; g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); beads.forEach(b => g.lineTo(b.x, b.y)); g.stroke();
-    beads.forEach((b, i) => { if (!i) return; g.beginPath(); g.arc(b.x, b.y, i === BEADS - 1 ? 8 : 5.5, 0, 7); g.fillStyle = DYE[i % 3 ? 1 : 0]; g.fill(); g.stroke(); });
-    g.globalAlpha = 1; return true;
-  }
   function wake() { if (!awake) { awake = true; last = performance.now(); requestAnimationFrame(frame); } }
 
   addEventListener("pointermove", e => {
     if (calm.matches) return;
     hand.speed = Math.min(40, hand.speed + Math.hypot(e.movementX, e.movementY) * .5); hand.x = e.clientX; hand.y = e.clientY;
-    if (e.pointerType === "mouse" && !beads) { glow = 0; beads = Array.from({length: BEADS}, (_, i) => ({x: hand.x, y: hand.y + i * LINK, px: hand.x, py: hand.y + i * LINK})); }
     wake();
   }, {passive: true});
   addEventListener("click", e => {
