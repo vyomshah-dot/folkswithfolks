@@ -13,12 +13,48 @@ An isometric co-op story game. Two orphaned brothers on the streets of Mumbai le
 | [`GDD.md`](GDD.md) | Systems, missions, jobs, controls |
 | [`PRODUCTION_PLAN.md`](PRODUCTION_PLAN.md) | Asset pipeline and laptop toolchain |
 | [`tools/sync-windows.ps1`](tools/sync-windows.ps1) | Clone or sync this project into `D:\Games\Do Bhai` |
+| [`android/`](android) | Android app project (WebView shell). `./build-apk.sh` builds the APK |
+| [`tools/build-windows.sh`](tools/build-windows.sh) | Builds the shareable `DoBhai-Windows.zip` with `Do Bhai.exe` |
 | [`tools/rebuild-assets.bat`](tools/rebuild-assets.bat) | Re-render all sprites with your local Blender |
 
 ## Play
 - **2 / Enter:** local co-op. P1 Arjun uses **WASD + E**, and P2 Kabir uses **Arrows + `/`**.
-- **1: Single Player.** You play Arjun and Kabir is an AI partner with pathfinding. He follows you, helps lift trunks, stays close at night and when police are chasing, cuts off the thief in *Chor!*, takes a separate tiffin route, runs the guard distraction in the heist and races you to the train. **Q** swaps which brother you play, **F** tells him to wait or follow, and **G** sends him off to collect and sell bottles on his own. He also buys himself food when he's hungry.
+- **1: Single Player.** You play Arjun and Kabir is an AI partner with pathfinding. He follows you, helps lift trunks, stays close at night and when police are chasing, cuts off the thief in *Chor!*, takes a separate tiffin route, runs the guard distraction in the heist and races you to the train. **Q** swaps which brother you play, **T** tells him to wait or follow, and **G** sends him off to collect and sell bottles on his own. He also buys himself food when he's hungry.
 - **C:** continue a saved game (it saves every night). The mouse wheel zooms.
+
+## The open city (v0.6)
+All of it lives in [`game/city.js`](game/city.js) (systems) and [`game/render3d.js`](game/render3d.js) (the 3D view, now the default on desktop).
+- **A map four times bigger:** 112×96 tiles and 20 named districts, including Kumbharwada's lanes, the dead mills of Girangaon, Chitra Nagari film city, Koliwada, Malabar Hill, Glass City and Mazgaon Docks. **M** opens the city map; click it for a GPS route. Traffic drives on the left.
+- **Drive (F):** scooters, autos and taxis, with drifting (Space), a horn that moves people (H) and three radio stations (R). Kabir rides pillion; his feet do not reach the pedals. Pedestrians always dive clear. Cows do not.
+- **Sawaari:** drive an auto or taxi and stop for ₹ markers. Haggle, then keep the passenger comfortable and on time. Streaks pay more.
+- **Police:** five stars, line of sight, jeeps from three stars. Lose them in lanes, in a crowd, by switching rides unseen, or with a respray at Ustad's garage. An arrest is a conversation, not a game over.
+- **Tabletop checks:** d20 + Grit / Hustle / Heart / Street-smarts + bond. Brothers standing together roll twice and keep the better. Used stats grow.
+- **New story chapters:** *Shanta* (play as Aai: lamplight betrays you, humming lures the watchers), *Auto Raja*, and *26 July* (carry Kabir through the flood; open manholes; a choice on the footbridge).
+- **Also:** six street encounters with consequences, twelve chalk suns that tell Aai's side, and night races on Marine Drive after 8 PM.
+
+## Cameras & mouse (v0.5)
+- **Three camera modes (press V, or use Settings):** *Isometric* (the Blender-rendered sprite view), *Third person* (a chase camera that won't pass through buildings) and *First person*. The 3D modes run on three.js and use the real Blender models (`game/models3d/*.glb`, bundled into `models3d.js` so they load from `file://` in the exe and APK).
+- **Mouse in 3D:** click to lock the cursor. Moving the mouse turns the camera, and WASD moves relative to where you look. Left click interacts, right click sprints, the wheel zooms the third-person camera, and Esc releases the cursor. Mouse sensitivity is in Settings.
+- **Mouse in isometric:** left-click the ground to walk there (pathfinding). Click a stall, NPC, bag or stopped car to walk over and use it. Right-click to sprint there.
+- **Menus and dialogue** work with mouse hover and click. On phones, drag the right side of the screen to look around in 3D, and the CAM button switches views.
+- **NPC fix:** pedestrians, police, Pakya and the mission characters now use grid pathfinding (they used to walk in straight lines). They roam the whole city without getting stuck on props and buildings.
+- `EXPORT_ONLY=1 blender -b -P blender/assets.py -- buildings stalls props vehicles items chars` re-exports the real-time GLBs. Then run `python3 tools/bundle-models.py`.
+
+## Mobile (v0.4)
+- **Android app:** `android/build-apk.sh` builds `app-release.apk`, a full-screen landscape app that runs the whole game offline. The Android back button opens the pause menu.
+- **Installable web app (PWA):** host the `game/` folder on any HTTPS site, open it on a phone, and choose *Add to Home Screen*. It works offline after the first load (the service worker precaches every asset). This works on iPhone and Android.
+- **Touch controls:** a floating joystick (left thumb), ACT and RUN buttons (with a stamina ring), and SWAP / WAIT / WORK for the AI brother. There's also a pause button, a RETRY button after a failed mission, pinch-to-zoom, tap to advance dialogue and tap menus. Portrait mode shows a "rotate your phone" screen.
+- **Phone-ready rendering:** the HUD auto-scales for small screens, the minimap moves above the buttons, and the floor canvas uses lighter memory to stay inside iOS canvas limits. Single player is the default on touch, and co-op appears when two gamepads are connected.
+
+## What's new in v0.3 (the AAA pass)
+- **Art v2:** every model has weathering, edge bevels and contact shadows, with cinematic colour management. Facades are dressed with chajjas, grills, AC units, pipes, plants, curtains and laundry. There are new street props (film hoardings, scooters, gas cylinders, plastic chairs, crates).
+- **Characters v2:** rebuilt with faces, knees, elbows, hands and footwear. Every character walks in 8 directions with a 6-frame cycle, and dialogue uses close-up 3D portraits.
+- **The world:** a backdrop city ring with no map void, overhead cable bundles, pigeon flocks that scatter, stall steam, vehicle exhaust, sprint dust, rain splashes and coin sparks.
+- **Lighting:** a time-of-day colour grade with golden-hour god rays, bloom on lamps, windows and headlights, film grain and vignette. Buildings fade when they hide a character.
+- **Audio:** a live procedural score (tanpura, teentaal tabla, bansuri in Raag Yaman, and a dhol chase mode), city, sea and rain ambience, horns, and a full set of sound effects.
+- **Gameplay:** sprint with stamina (sprinting near police makes you visible), hiding in crowds, instant mission retry, mission banners, hit-stop and screen shake, an upgrade shop, gamepad support (2 pads for co-op) and +/− zoom.
+- **UI:** brand typography (Fraunces + Hanken Grotesk), a live-city main menu, pause and settings, cinematic letterbox dialogue with a typewriter effect, and a portrait HUD.
+- See [`ART_DIRECTION.md`](ART_DIRECTION.md) for the quality bar.
 
 ## What's in v0.2
 - A 56×48 map with 7 districts: Chowpatty beach, Marine Drive, Churchgate station, the Fort offices, a Crawford-style market with a maidan, the Girgaon chawls, and the Sawant Infra construction site.
