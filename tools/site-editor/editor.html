@@ -194,6 +194,7 @@ async function loadPages() {
 }
 $("#page").onchange = async e => {
   const v = e.target.value;
+  if (artboard) { e.target.value = page; return toast("Finish the drawing first: Save drawing, or Back to the page."); }
   if (v === "__new") { e.target.value = page; return newPage(); }
   if (dirty && !confirm(`Unsaved changes on ${page} will be lost. Switch page?`)) { e.target.value = page; return; }
   page = v; await load();
@@ -219,6 +220,7 @@ function render(keepScroll, reselect) {
   frame.onload = () => {
     live = frame.contentDocument; wire();
     if (y) live.defaultView.scrollTo({ top: y, behavior: "instant" });
+    hooks.afterRender?.();
     select(reselect ? liveOf(reselect) : null);
   };
   frame.srcdoc = "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
@@ -258,9 +260,11 @@ function wire() {
   const W = live.defaultView;
   const guard = e => {
     if (!editMode) return;
+    if (e.target.closest && e.target.closest("[data-fwf-ui]")) return;   // the editor's own handles inside the page
     if (sel && sel.isContentEditable && sel.contains(e.target)) return;
     e.preventDefault(); e.stopPropagation();
-    if (e.type === "click") select(e.target.closest("[data-fwf-id]"));
+    if (hooks.pointer && hooks.pointer(e)) return;   // a drawing tool took the click
+    if (e.type === "click") select(hooks.pick ? hooks.pick(e) : e.target.closest("[data-fwf-id]"));
   };
   ["click", "pointerdown", "mousedown", "submit", "dblclick"].forEach(t => W.addEventListener(t, guard, true));
   W.addEventListener("mouseover", e => {
@@ -308,6 +312,7 @@ function select(el) {
   if (sel && sel !== el) { sel.removeAttribute("data-fwf-sel"); if (sel.isContentEditable) sel.removeAttribute("contenteditable"); }
   sel = el && el !== live?.body ? el : null;
   if (sel) { sel.setAttribute("data-fwf-sel", ""); if (!$("#tab-layers").classList.contains("on")) showTab("inspect"); }
+  hooks.afterSelect?.(sel);
   drawInspector(true);
   if ($("#tab-layers").classList.contains("on")) drawLayers();
 }
@@ -344,7 +349,7 @@ function drawInspector(fresh) {
       <button class="btn sm" data-act="html">Edit HTML</button>
     </div>`;
   if (owned) h += `<p class="warn">${esc(owned)}</p>`;
-  if (!src) { pane.innerHTML = h; return bindInspector(pane); }
+  if (!src) { pane.innerHTML = h; bindInspector(pane); return hooks.afterInspector?.(pane, sel); }
 
   // ---- content
   let c = "";
@@ -409,6 +414,7 @@ function drawInspector(fresh) {
 
   pane.innerHTML = h;
   bindInspector(pane);
+  hooks.afterInspector?.(pane, sel);
 }
 const openSecs = new Set(["Content"]);
 const sec = (title, body, forceOpen) => `<details data-sec="${title}" ${forceOpen || openSecs.has(title) ? "open" : ""}><summary>${title}</summary><div class="dbody">${body}</div></details>`;
@@ -524,7 +530,8 @@ function editHtml() {
   };
 }
 function keys(e) {
-  const typing = (sel && sel.isContentEditable) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+  if (hooks.keys && hooks.keys(e)) return;   // tool shortcuts, nudging, zoom, command palette
+  const typing =(sel && sel.isContentEditable) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); return save(); }
   if (mod && e.key.toLowerCase() === "z" && !e.shiftKey && !typing) { e.preventDefault(); return undo(); }
@@ -596,6 +603,9 @@ function serialize() {
 }
 async function save() {
   if (!dirty) return true;
+  if (artboard) {   // a drawing (SVG file or shared drawing) is open instead of a page
+    try { await artboard.save(artboardSvg()); if (artboard) setDirty(false); return true; } catch (e) { toast(e.message, 6000); return false; }
+  }
   try {
     await api("/__api/save", { method: "POST", json: { page, html: serialize(), label: $("#save-label").value.trim() } });
     $("#save-label").value = ""; setDirty(false); toast("Saved " + page); loadVersions(); refreshStatus(); return true;
@@ -791,11 +801,43 @@ $("#font-load").onclick = async () => {
 };
 drawFonts();
 
+// ================================================================ drawings: an SVG opened on its own artboard instead of the page
+let artboard = null, stash = null;
+async function enterArtboard(html, opts) {
+  if (artboard) return toast("A drawing is already open.");
+  stash = { srcDoc, undoStack, redoStack, dirty, maxId };
+  artboard = opts;
+  $("#ab-bar").hidden = false; $("#ab-label").textContent = opts.label;
+  await load(html);
+}
+function exitArtboard(force) {
+  if (!artboard) return;
+  if (dirty && !force && !confirm("Leave the drawing without saving it?")) return;
+  artboard = null; $("#ab-bar").hidden = true;
+  ({ srcDoc, undoStack, redoStack, maxId } = stash);
+  const wasDirty = stash.dirty; stash = null;
+  setDirty(wasDirty); syncHistoryBtns(); render();
+}
+function artboardSvg() {
+  const svg = srcDoc.body.querySelector("svg").cloneNode(true);
+  [svg, ...svg.querySelectorAll("*")].forEach(el => { ["data-fwf-id", "data-fwf-sel", "data-fwf-hover", "data-fwf-drop", "contenteditable"].forEach(a => el.removeAttribute(a)); });
+  svg.querySelectorAll("[data-fwf-ui]").forEach(el => el.remove());
+  if (!svg.getAttribute("xmlns")) svg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  return new XMLSerializer().serializeToString(svg);
+}
+
 // ================================================================ start
-window.__fwf = { get srcDoc() { return srcDoc; } };   // for debugging from the browser console
+// The bridge the tools file (editor-tools.js) uses. hooks are filled in by it.
+const hooks = {};
+window.FWF = {
+  get live() { return live; }, get srcDoc() { return srcDoc; }, get sel() { return sel; }, get page() { return page; }, get editMode() { return editMode; },
+  hooks, actions: ACTIONS, select, srcOf, liveOf, idOf, tag, change, render, api, toast, esc, relFromPage, uploadFile, showTab, drawInspector, modal, closeModal,
+  save, undo, redo, enterArtboard, exitArtboard,
+};
 loadPages().then(() => load());
 setInterval(refreshStatus, 30000);
 })();
 </script>
+<script src="/__editor/editor-tools.js"></script>
 </body>
 </html>

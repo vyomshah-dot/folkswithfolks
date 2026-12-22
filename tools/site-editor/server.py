@@ -152,10 +152,11 @@ class Handler(SimpleHTTPRequestHandler):
         u = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         try:
-            if u.path in ("/__editor", "/__editor/"):
-                body = (HERE / "editor.html").read_bytes()
+            if u.path in ("/__editor", "/__editor/", "/__editor/editor-tools.js"):
+                is_js = u.path.endswith(".js")
+                body = (HERE / ("editor-tools.js" if is_js else "editor.html")).read_bytes()
                 self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Type", "text/javascript; charset=utf-8" if is_js else "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 return self.wfile.write(body)
@@ -266,11 +267,96 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.send_json({"path": src.relative_to(SITE).as_posix(), "size": src.stat().st_size})
                 site_path = place_in_library(src.name, src.stat().st_size, lambda p: shutil.copy2(src, p))
                 return self.send_json({"path": site_path, "size": src.stat().st_size})
+            if u.path == "/__api/save-asset":
+                rel = (data.get("path") or "").strip().lstrip("/")
+                path = SITE / rel
+                if not rel.lower().endswith(".svg") or ".." in rel or not inside(path, SITE / "assets"):
+                    raise ValueError("Drawings are saved as .svg files inside site/assets/")
+                text = data.get("text") or ""
+                if "<svg" not in text[:2000].lower():
+                    raise ValueError("That isn't an SVG drawing, so it wasn't saved")
+                if not read_index(rel) and path.exists():
+                    snapshot(rel, path.read_text("utf-8"), "Before the editor")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, "utf-8", newline="")
+                return self.send_json({"ok": True, "version": snapshot(rel, text, "Saved")})
+            if u.path == "/__api/video":
+                return self.send_json(make_video(data))
             if u.path == "/__api/publish":
                 return self.send_json(publish((data.get("message") or "").strip()))
         except (ValueError, OSError, json.JSONDecodeError) as e:
             return self.send_json({"error": str(e)}, 400)
         return self.send_error(404)
+
+
+def find_ffmpeg():
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    # winget installs it here without always putting it on PATH for other programs
+    base = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Packages"
+    hits = sorted(base.glob("Gyan.FFmpeg*/**/bin/ffmpeg.exe")) if base.exists() else []
+    return str(hits[-1]) if hits else None
+
+
+ASPECTS = {"9:16": 9 / 16, "4:5": 4 / 5, "1:1": 1.0, "16:9": 16 / 9}
+
+
+def video_args(d: dict, src: Path, out: Path, ff: str) -> list:
+    """The ffmpeg command for one edit. Every number is checked, so nothing from the page reaches ffmpeg unparsed."""
+    start, end = float(d.get("start") or 0), float(d.get("end") or 0)
+    speed, crf = float(d.get("speed") or 1), int(d.get("crf") or 23)
+    width, height = int(d.get("width") or 0), int(d.get("height") or 0)
+    aspect = d.get("aspect")
+    if not (0 <= start < end) or end - start > 3600:
+        raise ValueError("Start and end don't make a clip")
+    if not (0.25 <= speed <= 4) or not (14 <= crf <= 40) or not (0 <= width <= 4096) or not (0 <= height <= 4096):
+        raise ValueError("A setting is out of range")
+    if aspect is not None and aspect not in ASPECTS:
+        raise ValueError("Unknown shape")
+    vf = []
+    if aspect:
+        a = ASPECTS[aspect]
+        vf.append(f"crop='min(iw,ih*{a:.6f})':'min(ih,iw/{a:.6f})'")   # centre crop to the shape
+    if width and height:
+        vf.append(f"scale={width}:{height}")
+    elif width:
+        vf.append(f"scale={width}:-2")
+    if speed != 1:
+        vf.append(f"setpts=PTS/{speed}")
+    vf.append("scale=trunc(iw/2)*2:trunc(ih/2)*2")   # H.264 needs even sizes
+    args = [ff, "-v", "error", "-y", "-ss", f"{start:.3f}", "-i", str(src), "-t", f"{end - start:.3f}", "-vf", ",".join(vf)]
+    if d.get("mute"):
+        args += ["-an"]
+    else:
+        if speed != 1:
+            args += ["-af", f"atempo={speed}"]
+        args += ["-c:a", "aac", "-b:a", "128k"]
+    return args + ["-c:v", "libx264", "-crf", str(crf), "-preset", "medium", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)]
+
+
+def make_video(d: dict) -> dict:
+    ff = find_ffmpeg()
+    if not ff:
+        raise ValueError("ffmpeg isn't installed on this PC, so videos can't be edited here")
+    rel = (d.get("src") or "").strip().lstrip("/")
+    src = SITE / rel
+    if ".." in rel or not inside(src, SITE) or not src.is_file():
+        raise ValueError("That video isn't inside the site folder")
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "-", src.stem)
+    lib = SITE / "assets" / "library"
+    lib.mkdir(parents=True, exist_ok=True)
+    tmp = lib / f".{stem}-working.mp4"
+    try:
+        r = subprocess.run(video_args(d, src, tmp, ff), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
+        if r.returncode or not tmp.exists():
+            raise ValueError("ffmpeg couldn't make the video:\n" + (r.stderr or "")[-600:])
+        size = tmp.stat().st_size
+        path = place_in_library(f"{stem}-edit.mp4", size, lambda p: shutil.move(str(tmp), p))
+        return {"path": path, "size": size}
+    finally:
+        if tmp.exists():
+            tmp.unlink()
 
 
 def publish(message: str) -> dict:
