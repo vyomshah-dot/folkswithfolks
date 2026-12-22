@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Katha map — wander from one story to the next — Folk with Folks</title>
+<meta name="description" content="An explorable map of Indian puppetry, stories, characters, places and stop-motion. Tap a node, follow a thread, see where it sits in time." />
+<link rel="stylesheet" href="colors_and_type.css" />
+<link rel="stylesheet" href="the-house.css" />
+<style>
+  body { margin: 0; }
+  .mp-top { padding: 20px 0 8px; }
+  .mp-wrap { display: grid; grid-template-columns: 1fr 340px; gap: 16px; }
+  @media (max-width: 820px) { .mp-wrap { grid-template-columns: 1fr; } }
+  .mp-stage { position: relative; background: var(--paper-deep); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 5px 5px 0 var(--ink); overflow: hidden; height: min(70vh, 620px); }
+  .mp-stage svg { width: 100%; height: 100%; display: block; }
+  .mp-edge { stroke: var(--ink); stroke-width: 1.5; opacity: .35; }
+  .mp-node { cursor: pointer; transition: transform .7s cubic-bezier(.2,.8,.2,1), opacity .5s; }
+  .still .mp-node { transition: none; }
+  .still .mp-edges { animation: none; }
+  .mp-node circle { stroke: var(--ink); stroke-width: 2; }
+  .mp-node text { font-family: var(--font-body, sans-serif); font-size: 14px; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--paper-deep); stroke-width: 4px; pointer-events: none; }
+  .mp-node.is-focus text { font-family: var(--font-display); font-size: 17px; }
+  .mp-node:focus-visible circle { stroke: var(--terracotta); stroke-width: 4; }
+  .k-hub circle { fill: var(--ink); } .k-hub text { font-weight: 700; }
+  .k-craft circle { fill: var(--terracotta); }
+  .k-story circle { fill: var(--marigold); }
+  .k-person circle { fill: var(--indigo); }
+  .k-place circle { fill: var(--neem); }
+  .k-building circle { fill: var(--paper); }
+  .mp-art { fill: var(--terracotta); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; pointer-events: none; }
+  .mp-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .mp-edges { animation: mp-in .9s; }
+  @keyframes mp-in { from { opacity: 0; } }
+  .k-ours circle { fill: var(--maroon); }
+  .mp-panel { background: var(--paper); border: 2px solid var(--ink); border-radius: 14px; padding: 16px 18px; align-self: start; }
+  .mp-panel h2 { margin: 4px 0 6px; }
+  .mp-meta { font-size: 13px; color: var(--terracotta); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .mp-src { font-size: 13px; opacity: .75; } .mp-src a { color: inherit; }
+  .mp-trail { font-size: 13px; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 4px; }
+  .mp-trail button, .mp-links button { font: inherit; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper-deep); color: var(--ink); padding: 3px 10px; cursor: pointer; }
+  .mp-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .mp-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; margin: 10px 0; padding: 0; list-style: none; }
+  .mp-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); margin-right: 5px; vertical-align: -2px; }
+  .mp-time { display: flex; overflow-x: auto; margin: 12px 0 8px; padding: 4px 0 10px; }
+  .mp-tick { flex: 1 0 104px; display: block; align-self: flex-start; font: inherit; font-size: 13px; line-height: 1.3; text-align: center; cursor: pointer; background: linear-gradient(var(--ink),var(--ink)) 0 11px / 100% 2px no-repeat; border: 0; color: var(--ink); padding: 4px 6px; }
+  .mp-tick::before { content: ""; display: block; width: 12px; height: 12px; margin: 0 auto 4px; border-radius: 50%; background: var(--marigold); border: 2px solid var(--ink); }
+  .mp-tick.on::before { background: var(--terracotta); }
+  .ws-note { font-size: 13px; opacity: .7; }
+  .cm-form { display: grid; gap: 10px; }
+  .cm-form label { font-weight: 600; display: grid; gap: 6px; }
+  .cm-form input, .cm-form select, .cm-form textarea { font: inherit; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 14px; background: var(--paper); color: var(--ink); }
+  section { padding: 24px 0; }
+  @media (prefers-reduced-motion: reduce) { .mp-node { transition: none; } .mp-edges { animation: none; } }
+</style>
+</head>
+<body data-tone="warm" data-accent="terracotta">
+<div class="grain-overlay" aria-hidden="true"></div>
+<main class="wrap">
+  <header class="mp-top">
+    <p><a href="./"><img src="assets/logo-lockup.svg" alt="Folk with Folks" height="40" /></a></p>
+    <p class="eyebrow">The Katha map</p>
+    <h1 class="h-display">Follow one story to the next.</h1>
+    <p class="lead">Tap any circle. It moves to the middle and shows everything it connects to. Keep tapping and see where you end up.</p>
+    <ul class="mp-legend">
+      <li><i style="background:var(--ink)"></i>Big ideas</li>
+      <li><i style="background:var(--terracotta)"></i>Crafts</li>
+      <li><i style="background:var(--marigold)"></i>Stories and books</li>
+      <li><i style="background:var(--indigo)"></i>People</li>
+      <li><i style="background:var(--neem)"></i>Places</li>
+      <li><i style="background:var(--paper)"></i>Buildings</li>
+      <li><i style="background:var(--maroon)"></i>In our kit</li>
+    </ul>
+  </header>
+
+  <div class="mp-bar"><button class="btn btn--shadow" id="mp-tour" type="button">Travel through time</button></div>
+  <div class="mp-wrap" style="margin-top:14px">
+    <div class="mp-stage"><svg id="mp-svg" viewBox="-400 -300 800 600" role="group" aria-label="Story map"></svg></div>
+    <aside class="mp-panel" aria-live="polite">
+      <div class="mp-trail" id="mp-trail"></div>
+      <p class="mp-meta" id="mp-meta"></p>
+      <h2 id="mp-title"></h2>
+      <p id="mp-text"></p>
+      <p class="mp-src" id="mp-src"></p>
+      <div class="mp-links" id="mp-links"></div>
+      <p><a href="#community" id="mp-talk">Add to this, or ask about it</a></p>
+    </aside>
+  </div>
+
+  <h2 style="margin-top:28px">Timeline</h2>
+  <p class="ws-note">Only things with a known date sit here. Tap one to jump to it on the map.</p>
+  <div class="mp-time" id="mp-time"></div>
+
+  <section id="community">
+    <h2>Community</h2>
+    <p>Know a craft, a story or a place that belongs on this map? Made a film with your puppet? Tell us. We read every message, check the facts, and add the good ones. If you say yes, we put your first name on them.</p>
+    <form class="cm-form" id="cm-form">
+      <label>Your first name <input name="name" required autocomplete="given-name" /></label>
+      <label>About <input name="topic" id="cm-topic" /></label>
+      <label>What is it?
+        <select name="kind"><option>A craft or tradition to add</option><option>A story or character to add</option><option>A fix to something on the map</option><option>A film I made</option><option>Something else</option></select>
+      </label>
+      <label>Tell us, and a link to where you read it if you can <textarea name="msg" rows="4" required></textarea></label>
+      <button class="btn btn--shadow" type="submit">Send on WhatsApp</button>
+      <p class="ws-note">Under 14? Ask a grown-up to send it with you. This site stores nothing you type.</p>
+    </form>
+  </section>
+
+  <footer class="ws-note" style="padding: 32px 0 64px;">Folk with Folks · Mumbai · Tales you can hold. · <a href="./">Home</a> · <a href="learn.html">Learn</a></footer>
+</main>
+
+<script src="contact.js"></script>
+<script>
+// To grow the map, add a node here: id, title, kind, links (ids), text, src [label, url]; year (negative = BCE) and when for the timeline.
+const N = [
+  {id:"fwf", title:"Folk with Folks", kind:"hub", links:["puppetry","stories","stopmo","kit"], text:"A studio in Mumbai that turns Indian folk characters into kits you build, move and film."},
+  {id:"puppetry", title:"Indian puppetry", kind:"hub", links:["kathputli","tholu","togalu","fwf"], text:"Wooden dolls on strings in Rajasthan, painted leather shadows in the south. Each region tells its own stories its own way."},
+  {id:"kathputli", title:"Kathputli", kind:"craft", links:["puppetry","nagaur","amarsingh","kit"], text:"Rajasthan's string puppets. The name comes from kath (wood) and putli (doll). Heads are carved from wood, and the craft is often said to be a thousand years old, though scholars debate that.", src:["Wikipedia","https://en.wikipedia.org/wiki/Kathputli_(puppetry)"]},
+  {id:"nagaur", title:"Nagaur, Rajasthan", kind:"place", links:["kathputli","amarsingh"], text:"Many kathputli families, from the Bhat and Nat communities, come from this district. They traditionally travelled from place to place with their shows.", src:["World Encyclopedia of Puppetry Arts","https://wepa.unima.org/en/?p=3094"]},
+  {id:"amarsingh", title:"Amar Singh Rathore", kind:"person", links:["nagaur","kathputli","agrafort"], year:1640, when:"17th century", text:"A Rajput prince of Nagaur in the time of the emperor Shah Jahan, and the great hero of kathputli shows. His story ends in betrayal by a rival.", src:["World Encyclopedia of Puppetry Arts","https://wepa.unima.org/en/?p=3094"]},
+  {id:"agrafort", title:"Agra Fort", kind:"building", art:"fort", links:["amarsingh"], text:"In one telling, Amar Singh fled the whole Mughal force by escaping over these ramparts. Other tellings say he was caught. Folk stories change with the teller.", src:["Deccan Herald","https://www.deccanherald.com/content/381925/puppets-recount-stories-rajput-valour.html"]},
+  {id:"tholu", title:"Tholu Bommalata", kind:"craft", links:["puppetry","andhra","togalu","lepakshi"], text:"Leather shadow theatre. The puppets are often 1 to 2 metres tall, cut from hide, painted, and lit from behind a screen.", src:["Wikipedia","https://en.wikipedia.org/wiki/Tholu_bommalata"]},
+  {id:"andhra", title:"Andhra Pradesh and Telangana", kind:"place", links:["tholu","lepakshi"], text:"Where Tholu Bommalata is performed. The puppeteers make their own puppets."},
+  {id:"lepakshi", title:"Lepakshi temple", kind:"building", art:"temple", links:["tholu","andhra","hampi"], year:1530, when:"c. 1530", text:"The Veerabhadra temple is famous for its painted ceilings from the Vijayanagara period. One study says the figures look like Tholu Bommalata puppets, and that the painters may have inspired the puppet makers.", src:["Noopura Bhramari","https://www.noopurabhramari.com/wp-content/uploads/2022/07/Painted-stories-of-Lepakshi.pdf"]},
+  {id:"togalu", title:"Togalu Gombeyata", kind:"craft", links:["puppetry","tholu"], text:"Karnataka's leather shadow puppets. The name means \"a play of leather dolls\" in Kannada.", src:["Wikipedia","https://en.wikipedia.org/wiki/Togalu_gombeyaata"]},
+  {id:"stories", title:"Old Indian stories", kind:"hub", links:["panchatantra","chanakya","tenali","sanchi","fwf"], text:"Fables, statecraft and clever advisers. Told aloud, carved in stone, copied onto palm leaves."},
+  {id:"panchatantra", title:"Panchatantra", kind:"story", links:["stories","kalila"], year:300, when:"c. 300 CE (dates disputed)", text:"Animal fables about living wisely. Scholars disagree on when it was first written down. It is called one of India's most translated works."},
+  {id:"kalila", title:"Kalila wa Dimna", kind:"story", links:["panchatantra","burzoy"], year:750, when:"c. 750 CE", text:"The Arabic version of the Panchatantra by Ibn al-Muqaffa. Most old European versions of the fables come from it.", src:["Institute of Ismaili Studies","https://www.iis.ac.uk/scholarly-contributions/kalila-wa-dimna/"]},
+  {id:"burzoy", title:"Burzoy", kind:"person", links:["kalila"], year:570, when:"6th century CE", text:"A physician at the Persian court who translated the Panchatantra into Pahlavi for King Khusraw Anushirwan. That translation is lost, but the Arabic one made from it survives.", src:["Institute of Ismaili Studies","https://www.iis.ac.uk/scholarly-contributions/kalila-wa-dimna/"]},
+  {id:"chanakya", title:"Chanakya", kind:"person", links:["stories","chandragupta","arthashastra","kit","niti"], year:-320, when:"4th century BCE", text:"The teacher who, legend says, guided Chandragupta Maurya to a throne. Most of what we know about his life comes from stories told much later.", src:["World History Encyclopedia","https://www.worldhistory.org/Kautilya/"]},
+  {id:"chandragupta", title:"Chandragupta Maurya", kind:"person", links:["chanakya","pillars","ashoka"], text:"Founder of the Maurya empire. Stories pair him with Chanakya as pupil and guide.", src:["Wikipedia","https://en.wikipedia.org/wiki/Chandragupta_Maurya"]},
+  {id:"pillars", title:"The 80-pillar hall, Patna", kind:"building", art:"pillars", links:["chandragupta","ashoka"], year:-300, when:"c. 300 BCE", text:"The remains of a great sandstone hall in Pataliputra, the old city under today's Patna. Nobody is sure what it was for. Archaeologists began digging here again in December 2024.", src:["Wikipedia","https://en.wikipedia.org/wiki/Kumhrar"]},
+  {id:"ashoka", title:"Ashoka", kind:"person", links:["chandragupta","sanchi","pillars"], text:"The Maurya emperor who ordered the first brick stupa at Sanchi.", src:["Wikipedia","https://en.wikipedia.org/wiki/Sanchi"]},
+  {id:"sanchi", title:"Great Stupa, Sanchi", kind:"building", art:"stupa", links:["ashoka","stories"], year:-250, when:"3rd century BCE", text:"Ashoka's brick dome, later given four carved stone gateways called toranas. They are covered in stories, like a comic strip in stone. The stepped arch we draw everywhere is a torana too.", src:["Wikipedia","https://en.wikipedia.org/wiki/Sanchi"]},
+  {id:"tenali", title:"Tenali Rama", kind:"person", links:["stories","krishna"], text:"A Telugu poet at the Vijayanagara court, one of its eight great poets, and the hero of countless tales about quick wit.", src:["Wikipedia","https://en.wikipedia.org/wiki/Tenali_Rama"]},
+  {id:"krishna", title:"Krishnadevaraya", kind:"person", links:["tenali","hampi"], year:1509, when:"ruled 1509 to 1529", text:"The Vijayanagara emperor whose court had eight star poets, Tenali Rama among them.", src:["Wikipedia","https://en.wikipedia.org/wiki/Krishnadevaraya"]},
+  {id:"hampi", title:"Stone chariot, Hampi", kind:"building", art:"chariot", links:["krishna","kit","lepakshi"], text:"A shrine carved as a chariot, in the Vitthala temple. Some date it to Krishnadevaraya's time, others a century earlier. Our kit box is a chariot too.", src:["Incredible India","https://www.incredibleindia.gov.in/en/karnataka/hampi/vitthala-temple-complex"]},
+  {id:"arthashastra", title:"Arthashastra", kind:"story", links:["chanakya","mysore"], year:1905, when:"found again in 1905", text:"A Sanskrit book on running a state, credited by tradition to Chanakya (Kautilya). Many scholars think several authors wrote it over centuries. It was identified in 1905 by R. Shamasastry among palm-leaf manuscripts in Mysore.", src:["Wikipedia","https://en.wikipedia.org/wiki/R._Shamasastry"]},
+  {id:"mysore", title:"Oriental Library, Mysuru", kind:"building", art:"library", links:["arthashastra"], year:1891, when:"founded 1891", text:"Now called the Oriental Research Institute. The palm-leaf Arthashastra is kept here.", src:["Wikipedia","https://en.wikipedia.org/wiki/R._Shamasastry"]},
+  {id:"stopmo", title:"Stop-motion", kind:"hub", links:["kingkong","plasticine","armature","fwf"], text:"Move a puppet a tiny bit, take a photo, repeat. Play the photos fast and it comes alive."},
+  {id:"kingkong", title:"King Kong (1933)", kind:"story", links:["stopmo","armature"], year:1933, when:"1933", text:"Mostly animated with puppets about 18 inches tall, on metal skeletons designed by Willis O'Brien.", src:["Wikipedia","https://en.wikipedia.org/wiki/King_Kong_(1933_film)"]},
+  {id:"plasticine", title:"Plasticine", kind:"craft", links:["stopmo","bath","kit"], year:1897, when:"c. 1897", text:"A modelling clay that never dries, made by art teacher William Harbutt for his students. Germany credits an earlier inventor, Franz Kolb.", src:["Wikipedia","https://en.wikipedia.org/wiki/Plasticine"]},
+  {id:"bath", title:"Bath, England", kind:"place", links:["plasticine"], text:"Where Harbutt taught. Plasticine was made at nearby Bathampton from 1900 until 1983.", src:["Wikipedia","https://en.wikipedia.org/wiki/Plasticine"]},
+  {id:"armature", title:"Armature", kind:"craft", links:["stopmo","kingkong","kit"], text:"The skeleton inside a puppet. It holds a pose so you can take the next photo."},
+  {id:"kit", title:"Chanakya's Kit of Wit", kind:"ours", links:["fwf","chanakya","armature","plasticine","kathputli","hampi","niti"], text:"Our first kit: a chariot-shaped box holding a wire skeleton, oil-based clay, fabric and a stage, so you can build Chanakya and film him. Not on sale yet.", src:["Join the waitlist","./#waitlist"]},
+  {id:"niti", title:"NITI", kind:"ours", links:["kit","chanakya"], text:"The card game in the kit. One question, over and over: help yourself, or help everyone?"}
+];
+// building silhouettes, drawn in a 40 x 40 box centred on 0,0
+const ART = {
+  stupa: "M-15 10A15 15 0 0 1 15 10ZM-17 10H17V14H-17ZM-4 -5H4V-9H-4ZM-1 -9H1V-15H-1Z",
+  pillars: "M-16 -11H16V-7H-16ZM-14 -7H-10V11H-14ZM-6 -7H-2V11H-6ZM2 -7H6V11H2ZM10 -7H14V11H10ZM-17 11H17V14H-17Z",
+  temple: "M-15 14V2H-11L-8 -5H-5L-3 -13H3L5 -5H8L11 2H15V14H4V6H-4V14Z",
+  fort: "M-16 14V-8H-12V-4H-9V-8H-5V-1H5V-8H9V-4H12V-8H16V14H4V8A4 4 0 0 0 -4 8V14Z",
+  chariot: "M-12 4V-5H-9L-6 -13H6L9 -5H12V4ZM-15 4H15V7H-15ZM-9 7A4 4 0 1 0 -8.9 7ZM9 7A4 4 0 1 0 9.1 7Z",
+  library: "M-16 -4L0 -14L16 -4ZM-14 -4H-10V10H-14ZM-2 -4H2V10H-2ZM10 -4H14V10H10ZM-17 10H17V14H-17Z"
+};
+const byId = Object.fromEntries(N.map(n => [n.id, n]));
+for (const n of N) for (const l of n.links) console.assert(byId[l]?.links.includes(n.id), "link must exist both ways: " + n.id + " and " + l);
+
+const svg = document.getElementById("mp-svg"), NS = "http://www.w3.org/2000/svg";
+
+const els = {};
+for (const n of N) {
+  const g = document.createElementNS(NS, "g");
+  g.setAttribute("class", "mp-node k-" + n.kind); g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.setAttribute("aria-label", n.title);
+  g.innerHTML = '<circle/>' + (n.art ? '<path class="mp-art" d="' + ART[n.art] + '"/>' : '') + '<text></text>';
+  // long names break onto two lines
+  const w = n.title.split(" "), cut = n.title.length > 14 ? Math.ceil(w.length / 2) : w.length;
+  [w.slice(0, cut), w.slice(cut)].forEach((l, i) => { if (!l.length) return; const t = document.createElementNS(NS, "tspan"); t.setAttribute("x", 0); t.setAttribute("dy", i * 16); t.textContent = l.join(" "); g.lastChild.append(t); });
+  g.addEventListener("click", () => pick(n.id));
+  g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(n.id); } });
+  svg.append(g); els[n.id] = g;
+}
+
+let trail = [], here, tour;
+function go(id) {
+  here = id;
+  const small = innerWidth <= 820, f = byId[id], near = f.links, pos = {[id]: [0, 0]};
+  svg.setAttribute("viewBox", small ? "-190 -260 380 520" : "-430 -310 860 620");
+  const ring = (ids, rx, ry, turn) => ids.forEach((l, i) => { const a = i / ids.length * 2 * Math.PI + turn; pos[l] = [Math.cos(a) * rx, Math.sin(a) * ry]; });
+  ring(near, small ? 125 : 200, small ? 185 : 150, -Math.PI / 2);
+  // second ring: where you could go after that. Phones have no room for it.
+  const far = small ? [] : [...new Set(near.flatMap(l => byId[l].links))].filter(x => !(x in pos)).slice(0, 10);
+  ring(far, 365, 265, -Math.PI / 2 + Math.PI / Math.max(far.length, 1));
+  const edges = document.createElementNS(NS, "g"); edges.setAttribute("class", "mp-edges");
+  svg.querySelector(".mp-edges")?.remove(); svg.prepend(edges);
+  for (const [a, b] of [...near.map(l => [id, l]), ...far.map(l => [near.find(x => byId[x].links.includes(l)), l])]) {
+    const ln = document.createElementNS(NS, "line"); ln.setAttribute("class", "mp-edge");
+    ln.setAttribute("x1", pos[a][0]); ln.setAttribute("y1", pos[a][1]); ln.setAttribute("x2", pos[b][0]); ln.setAttribute("y2", pos[b][1]);
+    edges.append(ln);
+  }
+  for (const n of N) {
+    const g = els[n.id], p = pos[n.id];
+    g.classList.toggle("is-focus", n.id === id);
+    const rad = (n.id === id ? 34 : near.includes(n.id) ? 17 : 10) * (n.art && n.id !== id ? 1.3 : 1);
+    g.querySelector("circle").setAttribute("r", rad);
+    g.querySelector("text").setAttribute("y", rad + 17);
+    g.querySelector(".mp-art")?.setAttribute("transform", `scale(${rad / 24})`);
+    g.style.transform = p ? `translate(${p[0]}px,${p[1]}px)` : "translate(0px,0px) scale(0)";
+    g.style.opacity = p ? (far.includes(n.id) ? .6 : 1) : 0;
+    g.style.pointerEvents = p ? "" : "none";
+    g.setAttribute("tabindex", p ? "0" : "-1");
+  }
+  trail = trail.filter(t => t !== id).concat(id).slice(-6);
+  document.getElementById("mp-trail").innerHTML = "";
+  trail.forEach((t, i) => { const b = document.createElement("button"); b.textContent = byId[t].title; b.onclick = () => pick(t); document.getElementById("mp-trail").append(b, i < trail.length - 1 ? "→" : ""); });
+  document.getElementById("mp-meta").textContent = [f.kind === "ours" ? "In our kit" : f.kind, f.when].filter(Boolean).join(" · ");
+  document.getElementById("mp-title").textContent = f.title;
+  document.getElementById("mp-text").textContent = f.text;
+  document.getElementById("cm-topic").value = f.title;
+  const s = document.getElementById("mp-src"); s.innerHTML = "";
+  if (f.src) { const a = document.createElement("a"); a.href = f.src[1]; a.textContent = f.src[0]; if (!f.src[1].startsWith(".")) { a.target = "_blank"; a.rel = "noopener"; } s.append(f.src[1].startsWith(".") ? "" : "Source: ", a); }
+  const L = document.getElementById("mp-links"); L.innerHTML = "";
+  near.forEach(l => { const b = document.createElement("button"); b.textContent = byId[l].title + " →"; b.onclick = () => pick(l); L.append(b); });
+  document.querySelectorAll(".mp-tick").forEach(t => t.classList.toggle("on", t.dataset.id === id));
+}
+function stop() { clearInterval(tour); tour = null; document.getElementById("mp-tour").textContent = "Travel through time"; }
+function pick(id) { stop(); go(id); history.replaceState(null, "", "#" + id); }
+
+const dated = N.filter(n => n.year != null).sort((a, b) => a.year - b.year), T = document.getElementById("mp-time");
+dated.forEach(n => { const b = document.createElement("button"); b.className = "mp-tick"; b.dataset.id = n.id; b.append(n.title, document.createElement("br"), n.when); b.onclick = () => { pick(n.id); svg.scrollIntoView({block: "center"}); }; T.append(b); });
+document.getElementById("mp-tour").onclick = e => {
+  if (tour) return stop();
+  let i = 0; const step = () => i < dated.length ? go(dated[i++].id) : stop();
+  step(); tour = setInterval(step, 6000); svg.scrollIntoView({block: "center"}); e.target.textContent = "Stop the journey";
+};
+matchMedia("(max-width: 820px)").addEventListener("change", () => go(here));
+
+// first view appears in place; only later moves glide
+svg.classList.add("still"); go(byId[location.hash.slice(1)] ? location.hash.slice(1) : "fwf"); setTimeout(() => svg.classList.remove("still"), 50);
+
+document.getElementById("cm-form").addEventListener("submit", e => {
+  e.preventDefault(); const d = new FormData(e.target);
+  sendToUs(`Katha map, from ${d.get("name")}\n${d.get("kind")}, about: ${d.get("topic")}\n\n${d.get("msg")}`);
+});
+</script>
+</body>
+</html>
