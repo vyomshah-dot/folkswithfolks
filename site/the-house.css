@@ -24,6 +24,14 @@ body {
 }
 ::selection { background: var(--terracotta); color: var(--paper); }
 
+/* scrollbars in clay and paper. Chrome ignores the ::-webkit rules once scrollbar-color is set, so that is for Firefox only */
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-track { background: var(--paper-deep); }
+::-webkit-scrollbar-thumb { background: var(--terracotta); border: 2px solid var(--ink); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--marigold); }
+::-webkit-scrollbar-corner { background: transparent; }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-color: var(--terracotta) var(--paper-deep); } }
+
 /* fixed paper-grain overlay so it sits over deep blocks too */
 .grain-overlay {
   position: fixed; inset: 0;
