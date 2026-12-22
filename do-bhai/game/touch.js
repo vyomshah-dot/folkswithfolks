@@ -24,6 +24,7 @@ window.TOUCHV = { x:0, y:0 };
     if(G.mode === 'solo'){ list.push({ id:'swap', x:ax, y:sy, r:sr, label:'SWAP', key:'KeyQ' }); list.push({ id:'wait', x:ax - sr*2.4, y:sy, r:sr, label:G.waitBro ? 'COME' : 'WAIT', key:'KeyF' }); list.push({ id:'work', x:ax - sr*4.8, y:sy, r:sr, label:G.aiWork ? 'CALL' : 'WORK', key:'KeyG' }); }
     if(G.banner && G.banner.kind === 'fail' && G.retryDef) list.push({ id:'retry', x:RVW/2, y:RVH*.42/1 + 110*UIS, r:r*1.1, label:'RETRY', key:'KeyR' });
     list.push({ id:'pause', x:RVW/2 + 175*UIS, y:46*UIS, r:20, label:'❚❚', key:'Escape' });
+    list.push({ id:'cam', x:RVW/2 + 222*UIS, y:46*UIS, r:20, label:'CAM', fn:() => cycleCamera() });
     return list;
   };
   const inPlay = () => G.scene === 'play' && !G.card && !G.menu;
@@ -46,7 +47,7 @@ window.TOUCHV = { x:0, y:0 };
     if(G.scene === 'vote'){ const v = G.vote; if(!v.a) v.a = x < RVW/2 ? 'T' : 'E'; return; }
     if(G.card){ press('Enter'); return; }
     const b = hitBtn(x,y);
-    if(b){ ptrs.set(e.pointerId, { role:'btn', b }); if(b.hold) keys[b.hold] = true; else press(b.key); b.flash = 1; AUD.sfx('tick'); return; }
+    if(b){ ptrs.set(e.pointerId, { role:'btn', b }); if(b.fn) b.fn(); else if(b.hold) keys[b.hold] = true; else press(b.key); b.flash = 1; AUD.sfx('tick'); return; }
     if(ptrs.size >= 1 && [...ptrs.values()].some(p => p.role === 'joy' || p.role === 'world')){
       // second finger on the world → pinch
       const other = [...ptrs.entries()].find(([,p]) => p.role === 'world' || p.role === 'joy');
@@ -64,6 +65,8 @@ window.TOUCHV = { x:0, y:0 };
       const m = Math.min(1, d/R); TOUCHV.x = d > 8 ? dx/Math.max(d,1)*m : 0; TOUCHV.y = d > 8 ? dy/Math.max(d,1)*m : 0;
       keys.PadX0 = keys.PadX0 || false;
     }
+    if(p.role === 'world' && !pinch && window.CAM && CAM.mode !== 'iso'){ const dx = e.movementX || (p.x - (p.lx ?? p.x)), dy = e.movementY || (p.y - (p.ly ?? p.y)); CAM.yaw += dx*.006; if(CAM.mode==='first') CAM.fpPitch = clamp(CAM.fpPitch - dy*.006, -1.2, 1.2); else CAM.pitch = clamp(CAM.pitch + dy*.006, .06, 1.25); }
+    p.lx = p.x; p.ly = p.y;
     if(pinch){ const A = ptrs.get(pinch.a), B = ptrs.get(pinch.b); if(A && B){ const d = Math.hypot(A.x-B.x, A.y-B.y); G.zoomUser = Math.max(.6, Math.min(2.2, pinch.z0 * d / Math.max(30, pinch.d0))); } }
   }
   function onUp(e){

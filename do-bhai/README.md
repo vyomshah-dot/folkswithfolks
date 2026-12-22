@@ -22,6 +22,14 @@ An isometric co-op story game. Two orphaned brothers on the streets of Mumbai le
 - **1: Single Player.** You play Arjun and Kabir is an AI partner with pathfinding. He follows you, helps lift trunks, stays close at night and when police are chasing, cuts off the thief in *Chor!*, takes a separate tiffin route, runs the guard distraction in the heist and races you to the train. **Q** swaps which brother you play, **F** tells him to wait or follow, and **G** sends him off to collect and sell bottles on his own. He also buys himself food when he's hungry.
 - **C:** continue a saved game (it saves every night). The mouse wheel zooms.
 
+## Cameras & mouse (v0.5)
+- **Three camera modes (press V, or use Settings):** *Isometric* (the Blender-rendered sprite view), *Third person* (a chase camera that won't pass through buildings) and *First person*. The 3D modes run on three.js and use the real Blender models (`game/models3d/*.glb`, bundled into `models3d.js` so they load from `file://` in the exe and APK).
+- **Mouse in 3D:** click to lock the cursor. Moving the mouse turns the camera, and WASD moves relative to where you look. Left click interacts, right click sprints, the wheel zooms the third-person camera, and Esc releases the cursor. Mouse sensitivity is in Settings.
+- **Mouse in isometric:** left-click the ground to walk there (pathfinding). Click a stall, NPC, bag or stopped car to walk over and use it. Right-click to sprint there.
+- **Menus and dialogue** work with mouse hover and click. On phones, drag the right side of the screen to look around in 3D, and the CAM button switches views.
+- **NPC fix:** pedestrians, police, Pakya and the mission characters now use grid pathfinding (they used to walk in straight lines). They roam the whole city without getting stuck on props and buildings.
+- `EXPORT_ONLY=1 blender -b -P blender/assets.py -- buildings stalls props vehicles items chars` re-exports the real-time GLBs. Then run `python3 tools/bundle-models.py`.
+
 ## Mobile (v0.4)
 - **Android app:** `android/build-apk.sh` builds `app-release.apk`, a full-screen landscape app that runs the whole game offline. The Android back button opens the pause menu.
 - **Installable web app (PWA):** host the `game/` folder on any HTTPS site, open it on a phone, and choose *Add to Home Screen*. It works offline after the first load (the service worker precaches every asset). This works on iPhone and Android.

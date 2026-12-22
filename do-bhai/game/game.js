@@ -120,7 +120,7 @@ const keys = {}, pressed = {};
 addEventListener('keydown', e => { if(!keys[e.code]) pressed[e.code] = true; keys[e.code] = true;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Slash','Tab'].includes(e.code)) e.preventDefault(); });
 addEventListener('keyup', e => keys[e.code] = false);
-addEventListener('wheel', e => { G.zoomUser = Math.max(.45, Math.min(1.6, (G.zoomUser||1) * (e.deltaY>0 ? .9 : 1.1))); }, { passive:true });
+addEventListener('wheel', e => { if(window.CAM && CAM.mode !== 'iso') return; G.zoomUser = Math.max(.45, Math.min(1.6, (G.zoomUser||1) * (e.deltaY>0 ? .9 : 1.1))); }, { passive:true });
 const take = c => { const p = pressed[c]; pressed[c] = false; return p; };
 
 /* ------------------------------------------------------------ HELPERS */
@@ -144,7 +144,7 @@ function say(cards, then){ // cards: [{who,title,text}]
 function free(x,y,r=.22){ return !blocked(x-r,y-r) && !blocked(x+r,y-r) && !blocked(x-r,y+r) && !blocked(x+r,y+r); }
 function tryMove(e, wx, wy){ let m = false; if(free(e.x+wx, e.y)){ e.x += wx; m = true; } if(free(e.x, e.y+wy)){ e.y += wy; m = true; } return m; }
 function moveToward(e, t, sp, dt){ const d = Math.hypot(t.x-e.x, t.y-e.y); if(d < .05) return true;
-  const s = Math.min(d, sp*dt); const ok = tryMove(e, (t.x-e.x)/d*s, (t.y-e.y)/d*s); e.fx = (t.x-e.x)/d; e.fy = (t.y-e.y)/d; e.moving = true; e.anim = (e.anim||0) + dt*9; if(!ok) e.stuck = (e.stuck||0)+dt; return false; }
+  const s = Math.min(d, sp*dt); const ok = tryMove(e, (t.x-e.x)/d*s, (t.y-e.y)/d*s); if(ok) e.stuck = Math.max(0, (e.stuck||0) - dt*.5); e.fx = (t.x-e.x)/d; e.fy = (t.y-e.y)/d; e.moving = true; e.anim = (e.anim||0) + dt*9; if(!ok) e.stuck = (e.stuck||0)+dt; return false; }
 function randomWalkable(filter){ for(let i=0;i<200;i++){ const x = Math.floor(rnd(0,W)), y = Math.floor(rnd(0,H)); if(!blocked(x+.5,y+.5) && !isRoad(x,y) && (!filter || filter(tile[y][x],x,y))) return { x:x+.5, y:y+.5 }; } return { x:12.5, y:44.5 }; }
 
 /* ------------------------------------------------------------ NPC: pedestrians, police, specials */
@@ -159,9 +159,13 @@ function updatePeds(dt){
   for(const p of G.peds){
     p.moving = false;
     if(p.wait > 0){ p.wait -= dt; continue; }
-    if(!p.tgt || (p.stuck||0) > .6){ p.stuck = 0; const c = randomWalkable(p.beach ? (t => t==='t_sand' || t==='t_prom') : (t => t!=='t_sand'));
-      if(Math.hypot(c.x-p.x, c.y-p.y) < 14) p.tgt = c; else p.tgt = null; continue; }
-    if(moveToward(p, p.tgt, 1.2, dt)){ p.tgt = null; p.wait = rnd(1,5); }
+    if(!p.tgt || (p.stuck||0) > 1.2){
+      p.stuck = 0; p.nav = null;
+      for(let i=0;i<8 && !p.tgt;i++){ const c = randomWalkable(p.beach ? (t => t==='t_sand' || t==='t_prom') : (t => t!=='t_sand')); const d = Math.hypot(c.x-p.x, c.y-p.y); if(d > 3 && d < 34) p.tgt = c; }
+      if(!p.tgt){ p.wait = rnd(.5,2); continue; }
+    }
+    if(navTo(p, p.tgt, p.sp==='kid' ? 1.6 : 1.25, dt)){ p.tgt = null; p.wait = rnd(1,6); }
+    else if(p.nav && !p.nav.path.length && Math.hypot(p.tgt.x-p.x, p.tgt.y-p.y) > 2.6){ p.tgt = null; }   // unreachable target: pick another
   }
 }
 const COP_ROUTES = [
@@ -183,12 +187,12 @@ function updateCops(dt){
     if(G.heat > 0 && vis.length){ c.chase = vis[0]; c.lost = 0; }
     if(c.chase){
       const b = c.chase; c.lost = (c.lost||0) + (copSees(c,b) ? -c.lost : dt);
-      moveToward(c, b, 2.3 + G.heat*.12, dt);
+      navTo(c, b, 2.3 + G.heat*.12, dt);
       if(dist(c,b) < .65 && c.cd <= 0){ caught(b, c); c.chase = null; c.cd = 6; }
       if(c.lost > 4 || G.heat === 0) c.chase = null;
     } else {
-      const [tx,ty] = c.route[c.wp]; if(moveToward(c, {x:tx,y:ty}, 1.05, dt)) c.wp = (c.wp+1) % c.route.length;
-      if((c.stuck||0) > 1.5){ c.stuck = 0; c.x = c.route[c.wp][0]; c.y = c.route[c.wp][1]; }
+      const [tx,ty] = c.route[c.wp]; if(navTo(c, {x:tx,y:ty}, 1.05, dt) || Math.hypot(tx-c.x,ty-c.y) < .3) c.wp = (c.wp+1) % c.route.length;
+      if((c.stuck||0) > 3){ c.stuck = 0; c.wp = (c.wp+1) % c.route.length; c.nav = null; }
     }
   }
 }
@@ -310,9 +314,9 @@ function controls(i){
   if(G.mode === 'solo'){
     if(i !== G.active) return null;
     return { dx:clamp((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+pv.x,-1,1), dy:clamp((keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+pv.y,-1,1),
-             act: take('KeyE') || take('Space') || take('Slash') || take('Enter') || take('PadA0'), sprint: keys.ShiftLeft || keys.ShiftRight || keys.PadX0 };
+             act: take('KeyE') || take('Space') || take('Slash') || take('Enter') || take('PadA0') || take('MouseL'), sprint: keys.ShiftLeft || keys.ShiftRight || keys.PadX0 || keys.MouseR };
   }
-  if(i === 0) return { dx:clamp((keys.KeyD?1:0)-(keys.KeyA?1:0)+pv.x,-1,1), dy:clamp((keys.KeyS?1:0)-(keys.KeyW?1:0)+pv.y,-1,1), act: take('KeyE') || take('Space') || take('PadA0'), sprint: keys.ShiftLeft || keys.PadX0 };
+  if(i === 0) return { dx:clamp((keys.KeyD?1:0)-(keys.KeyA?1:0)+pv.x,-1,1), dy:clamp((keys.KeyS?1:0)-(keys.KeyW?1:0)+pv.y,-1,1), act: take('KeyE') || take('Space') || take('PadA0') || take('MouseL'), sprint: keys.ShiftLeft || keys.PadX0 || keys.MouseR };
   return { dx:clamp((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)+pv.x,-1,1), dy:clamp((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0)+pv.y,-1,1), act: take('Slash') || take('Enter') || take('NumpadEnter') || take('PadA1'), sprint: keys.ShiftRight || keys.PadX1 };
 }
 function prompts(b){
@@ -346,9 +350,17 @@ function updateBro(b, dt){
   b.prompts = prompts(b);
   if(!ctl){ b.moving = false; aiBrother(b, dt); return; }
   let { dx, dy, act } = ctl;
+  if(dx || dy) b.clickT = null;
+  if(!(dx || dy) && b.clickT){
+    const T2 = b.clickT, sp = (b.carry ? 2.4 : 3.0) * (b.clickSprint && b.stam > 3 ? 1.6 : 1);
+    if(b.clickSprint && b.stam > 3){ b.stam -= dt*(G.up && G.up.shoes ? 19 : 30); b.stamCd = .8; b.sprinting = true; }
+    const reach = T2.act ? 1.15 : .3;
+    if(Math.hypot(T2.x-b.x, T2.y-b.y) < reach || navTo(b, T2, sp, dt)){ b.moving = false; b.clickT = null; if(T2.act){ b.prompts = prompts(b); if(b.prompts[0]) b.prompts[0].act(); } }
+    else if((b.stuck||0) > 2){ b.clickT = null; b.stuck = 0; }
+  }
   if(dx || dy){
     if(b.polish){ b.polish = null; float(b,'Customer chala gaya','#ffb37a'); }
-    let wx = dx+dy, wy = dy-dx; const l = Math.hypot(wx,wy); wx/=l; wy/=l;
+    let wx = dx+dy, wy = dy-dx; if(window.R3 && R3.active()){ const m = R3.moveDir(dx, dy); wx = m.x; wy = m.y; } const l = Math.hypot(wx,wy) || 1; wx/=l; wy/=l;
     let sp = 3.0;
     if(b.carry){ sp = b.carry.heavy ? 1.5 : b.carry.kind==='bricks' ? 1.9 : 2.5; if(G.up && G.up.strap) sp *= 1.25; }
     if(b.carry && b.carry.heavy && dist(b,other(b)) > 1.8){ sp = 0; if(b.cd <= 0){ float(b,'Bhai, haath laga!','#ffd27a'); b.cd = 1.5; } }
@@ -379,7 +391,7 @@ function bfsPath(from, to){
 function navTo(e, t, sp, dt){ // straight line when close/clear, BFS path otherwise
   if(dist(e,t) < 2.5) return moveToward(e, t, sp, dt);
   const key = Math.floor(t.x)+','+Math.floor(t.y);
-  if(!e.nav || e.nav.key !== key || (e.nav.age += dt) > 1.5){ e.nav = { key, age:0, path: bfsPath(e,t) || [] }; }
+  if(!e.nav || e.nav.key !== key || (e.nav.age += dt) > 1.5 || (e.stuck||0) > .5){ e.nav = { key, age:0, path: bfsPath(e,t) || [] }; if((e.stuck||0) > .5){ e.stuck += .3; } }
   const P_ = e.nav.path; while(P_.length > 1 && dist(e,P_[0]) < .45) P_.shift();
   if(!P_.length) return moveToward(e, t, sp, dt);
   moveToward(e, P_.length > 1 ? P_[0] : t, sp, dt); return false;
@@ -435,11 +447,11 @@ const pakya = { sp:'pakya', name:'Pakya', x:46.5, y:44.2, fx:0, fy:1, cd:0, flee
 function updatePakya(dt){
   pakya.moving = false; pakya.cd = Math.max(0,pakya.cd-dt); pakya.flee = Math.max(0,pakya.flee-dt);
   const night = !G.hasRoom && hour() >= 20.5 && !(G.mission && G.mission.id==='ledger');
-  if(!night){ moveToward(pakya, P.den, 2, dt); return; }
+  if(!night){ navTo(pakya, P.den, 2, dt); return; }
   let tgt = null, best = 99; bros.forEach(b => { if(b.pocket >= 25){ const d = dist(b,pakya); if(d < best){ best = d; tgt = b; } } });
   if(!tgt || pakya.cd > 0) return;
-  if(pakya.flee > 0){ moveToward(pakya, P.den, 2.2, dt); return; }
-  moveToward(pakya, tgt, 2.1, dt);
+  if(pakya.flee > 0){ navTo(pakya, P.den, 2.2, dt); return; }
+  navTo(pakya, tgt, 2.1, dt);
   if(best < .7){
     if(dist(tgt, other(tgt)) < 2){ pakya.flee = 4; pakya.cd = 8; float(pakya,'Do bhai saath hai… chhod.','#ff9a9a'); toast('Pakya sizes up both brothers standing together, and walks away.','Pakya'); G.bond = clamp(G.bond+2,0,100); }
     else { const t = Math.floor(tgt.pocket/2); tgt.pocket -= t; pakya.cd = 14; pakya.flee = 5; float(tgt,`-₹${t}`,'#ff6a5a'); toast(`Pakya caught ${tgt.name} alone: ₹${t} gone. "Raat ko akele mat ghoomna, chhote."`,'Pakya'); }
@@ -522,7 +534,7 @@ const MISSIONS = [
       const nb = bros.reduce((a,b) => dist(b,T) < dist(a,T) ? b : a);
       if(!M.goal || dist(T,M.goal) < .4 || (T.stuck||0) > .4){ T.stuck = 0; let best = null, bs = -1;
         for(let i=0;i<14;i++){ const c = randomWalkable(); if(dist(c,T) > 8) continue; const s = dist(c,nb) - dist(c,T)*.3; if(s > bs){ bs = s; best = c; } } M.goal = best || randomWalkable(); }
-      moveToward(T, M.goal, dist(nb,T) < 4 ? 3.05 : 2.2, dt);
+      navTo(T, M.goal, dist(nb,T) < 4 ? 3.05 : 2.2, dt);
       for(const b of bros) if(dist(b,T) < .75) return 'win';
       if(M.time <= 0) return 'fail'; },
     target:M => M.thief, objective:M => `Catch Chikna! ${Math.ceil(M.time||0)}s. Cut him off together.`,
@@ -566,7 +578,7 @@ const MISSIONS = [
       if(M.look < 0){ w.moving = false; const ang = Math.atan2(w.fy, w.fx) + Math.PI; const lx = Math.cos(ang), ly = Math.sin(ang);
         for(const b of bros){ const d = dist(b,w); if(d < 4.5 && ((b.x-w.x)*lx + (b.y-w.y)*ly)/d > .55) { toast('She turned around and saw you. She vanished into the crowd.','Lost'); return 'fail'; } }
         w.lookDir = [lx,ly]; if(M.look < -2.2){ M.look = rnd(5,8); w.lookDir = null; } return; }
-      const [tx,ty] = M.path[M.i]; if(moveToward(w, {x:tx,y:ty}, 1.35, dt)){ M.i++; if(M.i >= M.path.length) return 'win'; }
+      const [tx,ty] = M.path[M.i]; if(navTo(w, {x:tx,y:ty}, 1.35, dt) || Math.hypot(tx-w.x,ty-w.y) < .3){ M.i++; if(M.i >= M.path.length) return 'win'; }
       const nd = Math.min(...bros.map(b => dist(b,w))); if(nd > 9){ M.lost += dt; if(M.lost > 4) return 'fail'; } else M.lost = 0; },
     target:M => M.w, objective:M => M.look < 0 ? 'She\'s looking back! Stay out of her sight!' : 'Tail the woman. Stay within 9 steps, don\'t let her see you.',
     win(M){ say([{ who:'saree', title:'The temple', text:'She goes into the small temple near Shanti Niwas. When the brothers reach the door, there is only the priest, and the smell of camphor.\n\nOn the donation box, in chalk: a small sun.' },
@@ -590,7 +602,7 @@ const MISSIONS = [
         if(guardSees(M, bros[0]) && dist(bros[0],g) < 5){ M.failNow = 'The guard spotted Arjun.'; }
         return; }
       M.time -= dt;
-      for(const o of M.goons){ const t = bros.reduce((a,b) => dist(b,o) < dist(a,o) ? b : a); moveToward(o, t, 2.45, dt); if(dist(o,t) < .6){ if(t.carry && t.carry.kind==='ledger'){ return 'fail'; } t.knock = 1; o.x -= 1; } }
+      for(const o of M.goons){ const t = bros.reduce((a,b) => dist(b,o) < dist(a,o) ? b : a); navTo(o, t, 2.45, dt); if(dist(o,t) < .6){ if(t.carry && t.carry.kind==='ledger'){ return 'fail'; } t.knock = 1; o.x -= 1; } }
       const holder = bros.find(b => b.carry && b.carry.kind==='ledger');
       if(!holder) return 'fail';
       if(bros.every(b => b.y > 12.9 && b.y < 16.9 && b.x > 46)) return 'win';
@@ -681,7 +693,7 @@ function update(dt){
     return;
   }
   G.lb = Math.max(0, (G.lb||0) - dt*3);
-  if(take('Escape') || take('KeyP') || take('PadStart0') || take('PadStart1')){ openMenu('pause'); return; }
+  if(take('Escape') || take('KeyP') || take('PadStart0') || take('PadStart1')){ if(document.pointerLockElement) document.exitPointerLock(); openMenu('pause'); return; }
   if(G.retryDef && G.banner && G.banner.kind==='fail' && (take('KeyR') || take('PadY0') || take('PadY1'))){ const d = G.retryDef; G.banner = null; startMission(d); return; }
   if(G.mode==='solo' && (take('KeyQ') || take('PadY0'))){ G.active = 1-G.active; toast(`Now playing as ${bros[G.active].name}.`); }
   if(G.mode==='solo' && take('KeyG')){ G.aiWork = !G.aiWork; G.waitBro = false; toast(G.aiWork ? `${other(bros[G.active]).name} goes off collecting bottles. "Shaam ko milte hain, Bhaiya!"` : `${other(bros[G.active]).name} sticks with you again.`); }
@@ -1066,6 +1078,7 @@ function worldUI(t, onScreen){
   for(const m of MISSIONS) if(missionAvailable(m) && m.giver) markerIcon(m.giver, '#ffc83a', m.title.split(' (')[0], t);
   if(M){ const tg = M.def.target(M); if(tg) markerIcon(tg, '#4ade80', '', t); }
   if(G.tiffinJob) markerIcon(G.tiffinJob.t, '#4ade80', `${Math.ceil(G.tiffinJob.time)}s`, t);
+  if(G.clickFx && (G.clickFx.t += 1/60) < .6){ const [sx,sy] = iso(G.clickFx.x, G.clickFx.y); const k = G.clickFx.t/.6; cx.save(); cx.translate(sx,sy); cx.scale(1,.5); cx.strokeStyle = `rgba(255,243,218,${1-k})`; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(0,0,8+k*18,0,7); cx.stroke(); cx.restore(); }
   { const [sx,sy] = iso(P.shop.x,P.shop.y,1.1); cx.fillStyle = 'rgba(14,10,8,.8)'; rr(sx-30,sy-12,60,20,10); cx.fill(); txt('₹ UPGRADES', sx, sy+2, 9, '#a6f28a', 'center', 800); }
   for(const c of G.cops) if(c.chase && onScreen(c.x,c.y)){ const [sx,sy] = iso(c.x,c.y,1.95); txt('!', sx, sy, 22, Math.sin(t*14)>0?'#ff4a3a':'#ffd04a', 'center', 900, FD, 'rgba(0,0,0,.8)'); }
   for(const n of NPCS) if(n.name){ const [sx,sy] = iso(n.x,n.y,1.85); txt(n.name, sx, sy, 11, '#ffe8b0', 'center', 700, FU, 'rgba(0,0,0,.7)'); }
@@ -1174,7 +1187,7 @@ function drawHUD(t){
       if(k==='title') txt(s2, ox+16, oy+24+i*20, 16, '#ffc83a', 'left', 700, FD); else txt(s2, ox+16, oy+24+i*20, 12.5, k==='goal' ? '#a6f28a' : '#f6ead2', 'left', 600); cx.restore(); }); }
   // off-screen arrow
   const tg = G.mission ? G.mission.def.target(G.mission) : G.tiffinJob ? G.tiffinJob.t : (MISSIONS.find(m => missionAvailable(m)) || {}).giver;
-  if(tg){ const [wx,wy] = iso(tg.x,tg.y); const [sx,sy] = toScreen(wx,wy);
+  if(tg){ const [wx,wy] = iso(tg.x,tg.y); const [sx,sy] = window.R3 && R3.active() ? R3.projectHUD(tg) : toScreen(wx,wy);
     if(sx < 30 || sy < 30 || sx > VW-30 || sy > VH-30){ const ang = Math.atan2(sy-VH/2, sx-VW/2); const rr2 = Math.min(VW,VH)/2-70, ex = VW/2 + Math.cos(ang)*rr2, ey = VH/2 + Math.sin(ang)*rr2;
       cx.save(); cx.translate(ex,ey); cx.rotate(ang); cx.shadowColor = '#000'; cx.shadowBlur = 8; cx.fillStyle = G.mission||G.tiffinJob ? '#4ade80' : '#ffc83a'; cx.beginPath(); cx.moveTo(20,0); cx.lineTo(-10,-13); cx.lineTo(-4,0); cx.lineTo(-10,13); cx.closePath(); cx.fill(); cx.restore(); } }
   drawMinimap(t);
@@ -1238,9 +1251,11 @@ function menuItems(id){
   if(id === 'main') return [ ...(hasSave ? [['Continue', () => begin(JSON.parse(localStorage.getItem('dobhai_save')).G.mode||'solo', true)]] : []),
     ['New Game · Single Player', () => begin('solo')], ...(!IS_TOUCH || (navigator.getGamepads && [...navigator.getGamepads()].filter(Boolean).length >= 2) ? [['New Game · Co-op (2 players)', () => begin('coop')]] : []), ['Settings', () => openMenu('settings')], ['Controls', () => openMenu('controls')],
     ...(window.process || /Electron/.test(navigator.userAgent) ? [['Quit', () => window.close()]] : []) ];
-  if(id === 'pause') return [ ['Resume', () => { G.menu = null; }], ['Settings', () => openMenu('settings')], ['Controls', () => openMenu('controls')], ['Save & Quit to Title', () => { save(); G.menu = null; G.scene = 'title'; openMenu('main'); camSnap = true; }] ];
+  if(id === 'pause') return [ ['Resume', () => { G.menu = null; }], ['Settings', () => openMenu('settings')], ['Controls', () => openMenu('controls')], ['Save & Quit to Title', () => { save(); G.menu = null; G.scene = 'title'; if(window.R3) R3.hide(); openMenu('main'); camSnap = true; }] ];
   if(id === 'settings') return [ [`Music   ◂ ${Math.round(S.music*100)}% ▸`, null, d => { S.music = clamp(S.music + d*.1, 0, 1); saveSettings(); }],
     [`Sound   ◂ ${Math.round(S.sfx*100)}% ▸`, null, d => { S.sfx = clamp(S.sfx + d*.1, 0, 1); saveSettings(); AUD.sfx('coin'); }],
+    [`Camera   ◂ ${CAM_NAMES[CAM.mode]} ▸`, () => cycleCamera(), d => setCamera(['iso','third','first'][((['iso','third','first'].indexOf(CAM.mode) + d) + 3) % 3])],
+    [`Mouse sensitivity   ◂ ${CAM.sens.toFixed(1)} ▸`, null, d => { CAM.sens = clamp(CAM.sens + d*.2, .2, 3); }],
     [`Screen shake   ◂ ${S.shake ? 'On' : 'Off'} ▸`, () => { S.shake = !S.shake; saveSettings(); }, () => { S.shake = !S.shake; saveSettings(); }],
     [`Fullscreen   ◂ ${document.fullscreenElement ? 'On' : 'Off'} ▸`, toggleFull, toggleFull], ['Back', back] ];
   if(id === 'controls') return [['Back', back]];
@@ -1274,15 +1289,15 @@ function drawMenu(t){
   const title = m.id === 'main';
   if(!title){ cx.fillStyle = 'rgba(6,4,2,.6)'; cx.fillRect(0,0,VW,VH); }
   const x0 = title ? Math.max(60, VW*.07) : VW/2 - 220, y0 = title ? Math.max(VH*.52, (VH < 640 ? VH*.1 + Math.min(132, VW/9, VH*.2)*.82 + 80 : 0)) : VH*.32;
-  if(!title){ glass(x0-40, y0-80, 520, (menuItems(m.id).length)*52 + 120 + (m.id==='controls'?300:0), 22, .85);
+  if(!title){ glass(x0-40, y0-80, 560, (menuItems(m.id).length)*52 + 120 + (m.id==='controls'?390:0), 22, .85);
     txt({ pause:'Paused', settings:'Settings', controls:'Controls', shop:'Upgrades' }[m.id] || '', x0, y0-30, 34, '#ffc83a', 'left', 700, FD);
     if(m.id==='shop'){ const u = UPGRADES[m.sel]; txt(`Dabba: ₹${G.savings}`, x0+440, y0-30, 16, '#a6f28a', 'right', 800); if(u) txt(u.desc, x0, y0 + 20 + UPGRADES.length*48 + 44, 14, 'rgba(246,234,210,.7)', 'left', 500); } }
   if(m.id === 'controls'){
     const rows = [['Move','WASD  /  Arrows (P2)  /  Left stick'],['Interact / work','E  /  /  (P2)  /  A'],['Sprint','Shift  /  Right Shift (P2)  /  X or RT'],['Retry failed mission','R  /  Y'],
-      ['Solo: swap brother','Q  /  Y'],['Solo: wait / follow','F'],['Solo: send to work','G'],['Zoom','Mouse wheel  /  + −'],['Menu','Esc  /  Start']];
+      ['Solo: swap brother','Q  /  Y'],['Solo: wait / follow','F'],['Solo: send to work','G'],['Zoom','Mouse wheel  /  + −'],['Camera','V  —  isometric / third / first person'],['Mouse (3D)','Click to look · Left click act · Right click sprint'],['Mouse (iso)','Click ground to walk · click a stall/NPC to use'],['Menu','Esc  /  Start']];
     rows.forEach((r,i) => { txt(r[0], x0, y0+20+i*30, 14, 'rgba(246,234,210,.65)', 'left', 600); txt(r[1], x0+200, y0+20+i*30, 14, '#fff3da', 'left', 700); });
   }
-  const items = menuItems(m.id), oy = m.id==='controls' ? y0 + 300 : y0;
+  const items = menuItems(m.id), oy = m.id==='controls' ? y0 + 390 : y0;
   G.menuRects = [];
   items.forEach((it,i) => { const sel = i === m.sel, y = oy + 20 + i*48; G.menuRects.push({ x:(x0-20)*uiS, y:(y-28)*uiS, w:440*uiS, h:44*uiS, i });
     if(sel){ const g = cx.createLinearGradient(x0-20,0,x0+420,0); g.addColorStop(0,'rgba(255,200,58,.28)'); g.addColorStop(1,'rgba(255,200,58,0)'); cx.fillStyle = g; cx.fillRect(x0-20, y-28, 440, 40); cx.fillStyle = '#ffc83a'; cx.fillRect(x0-20, y-28, 3, 40); }
@@ -1301,7 +1316,7 @@ function drawTitle(t){
   const pa = portraitImg('arjun'), pk = portraitImg('kabir');
   if(pa && pa.naturalWidth && VW > 1100){ const s2 = Math.min(VH*.55, 420); cx.save(); cx.globalAlpha = .96; cx.drawImage(pa, VW - s2*1.7, VH - s2 - 10, s2, s2); cx.drawImage(pk, VW - s2*1.02, VH - s2*.86 - 10, s2*.86, s2*.86); cx.restore(); }
   drawMenu(t);
-  txt(IS_TOUCH ? 'v0.4 · Tap to choose · Play in landscape' : 'v0.4 · Gamepad supported', x0, VH-26, 11, 'rgba(246,234,210,.4)', 'left', 600);
+  txt(IS_TOUCH ? 'v0.5 · Tap to choose · Play in landscape' : 'v0.5 · V: camera · Gamepad supported', x0, VH-26, 11, 'rgba(246,234,210,.4)', 'left', 600);
 }
 function drawVote(t){
   setScreen(); cx.fillStyle = 'rgba(5,3,2,.9)'; cx.fillRect(0,0,VW,VH); const v = G.vote;
@@ -1314,12 +1329,16 @@ function drawVote(t){
 
 /* ------------------------------------------------------------ FRAME */
 function render(t){
-  uiOff(); setScreen(); cx.fillStyle = '#0d0a08'; cx.fillRect(0,0,VW,VH);
+  uiOff(); setScreen();
+  const three = window.R3 && R3.active();
+  if(three){ cx.clearRect(0,0,VW,VH); } else { if(window.R3) R3.hide(); cx.fillStyle = '#0d0a08'; cx.fillRect(0,0,VW,VH); }
   if(!ready()){ uiOn(); drawTitle(t); uiOff(); return; }
-  const onScreen = renderWorld(t);
+  if(window.CAM && CAM.mode !== 'iso' && !three && G.scene === 'play'){ /* 3D still loading */ }
+  const onScreen = three ? R3.draw(t) : renderWorld(t);
   if(G.scene === 'title'){ weatherAndGrain(t); uiOn(); drawTitle(t); uiOff(); if(window.drawTouchUI) drawTouchUI(t); return; }
-  worldUI(t, onScreen);
-  weatherAndGrain(t);
+  if(three) R3.worldUI(t); else worldUI(t, onScreen);
+  if(three){ setScreen(); cx.drawImage(vignette(), 0, 0); } else weatherAndGrain(t);
+  if(window.CAM && CAM.mode !== 'iso' && !three){ setScreen(); cx.fillStyle = 'rgba(0,0,0,.55)'; cx.fillRect(0,0,VW,VH); txt('Building the 3D city…', VW/2, VH/2, 22, '#fff3da', 'center', 700, FD); }
   uiOn();
   if(G.lb < .99) drawHUD(t);
   drawDialogue();

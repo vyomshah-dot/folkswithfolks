@@ -8,6 +8,9 @@ Outputs:
 import bpy, sys, os, math, random, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+import lib
+if os.environ.get('EXPORT_ONLY') == '1':
+    lib.DETAIL = False   # plain Principled colours survive glTF export (node-graph grime does not)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 SPR = os.path.join(ROOT, 'game', 'assets')
@@ -69,7 +72,21 @@ def want(name):
     return ONLY is None or name in ONLY
 
 
+EXPORT_ONLY = os.environ.get('EXPORT_ONLY') == '1'
+RT = os.path.join(ROOT, 'game', 'models3d'); os.makedirs(RT, exist_ok=True)
+
+
 def finish(c, name, glb=True, **kw):
+    if EXPORT_ONLY:   # real-time GLBs for the 3D cameras: no render, no baked bevels
+        if glb:
+            bpy.ops.object.select_all(action='DESELECT')
+            for o in c.all_objects:
+                o.select_set(True)
+            bpy.ops.export_scene.gltf(filepath=os.path.join(RT, name + '.glb'), use_selection=True, export_apply=False,
+                                      export_texcoords=False, export_normals=True, export_extras=False, export_cameras=False, export_lights=False)
+        for o in c.all_objects:
+            o.hide_render = True
+        return
     if 'samples' in kw: kw['samples'] = int(kw['samples'] * 1.5)
     render_coll(c, name, SPR, manifest, **kw)
     if glb:
@@ -1222,7 +1239,7 @@ def build_chars():
             kinds += [('carry', 6, 'c'), ('carryidle', 1, 'ci')]
         root.rotation_euler = (0, 0, math.atan2(1, 1) * 0 + math.pi * .12)
         pose_char(P, 'idle', 0, base_h)
-        portrait(c, name, SPR)
+        if not EXPORT_ONLY: portrait(c, name, SPR)
         for d in range(NDIR):
             a = d * math.pi / 4
             fx, fy = math.cos(a), math.sin(a)
@@ -1259,8 +1276,10 @@ reset_scene()
 for g in GROUPS:
     {'tiles': build_tiles, 'buildings': build_buildings, 'stalls': build_stalls, 'props': build_props,
      'vehicles': build_vehicles, 'chars': build_chars, 'items': build_items}[g]()
-json.dump(manifest, open(MANIFEST_PATH, 'w'), indent=0)
-with open(os.path.join(SPR, 'manifest.js'), 'w') as f:
+if not EXPORT_ONLY:
+  json.dump(manifest, open(MANIFEST_PATH, 'w'), indent=0)
+if not EXPORT_ONLY:
+ with open(os.path.join(SPR, 'manifest.js'), 'w') as f:
     f.write('window.ASSET_MANIFEST=' + json.dumps(manifest, separators=(',', ':')) + ';\n')
 # keep an editable .blend of this group, collections laid out on a grid
 for i, c in enumerate([c for c in bpy.data.collections]):
@@ -1268,5 +1287,5 @@ for i, c in enumerate([c for c in bpy.data.collections]):
         if o.parent is None:
             o.location.x += (i % 8) * 8; o.location.y += (i // 8) * 8
         o.hide_render = False
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'art', 'do_bhai_assets.blend' if len(GROUPS) == 7 else f'do_bhai_{"_".join(GROUPS)}.blend'), compress=True)
+if not EXPORT_ONLY: bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'art', 'do_bhai_assets.blend' if len(GROUPS) == 7 else f'do_bhai_{"_".join(GROUPS)}.blend'), compress=True)
 print('ASSETS DONE', len(manifest))
