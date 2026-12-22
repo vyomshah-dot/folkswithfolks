@@ -355,6 +355,7 @@ function updateBro(b, dt){
     const T2 = b.clickT, sp = (b.carry ? 2.4 : 3.0) * (b.clickSprint && b.stam > 3 ? 1.6 : 1);
     if(b.clickSprint && b.stam > 3){ b.stam -= dt*(G.up && G.up.shoes ? 19 : 30); b.stamCd = .8; b.sprinting = true; }
     const reach = T2.act ? 1.15 : .3;
+    b.anim += dt*sp*3.1 - dt*9;   // navTo adds dt*9; match keyboard cadence
     if(Math.hypot(T2.x-b.x, T2.y-b.y) < reach || navTo(b, T2, sp, dt)){ b.moving = false; b.clickT = null; if(T2.act){ b.prompts = prompts(b); if(b.prompts[0]) b.prompts[0].act(); } }
     else if((b.stuck||0) > 2){ b.clickT = null; b.stuck = 0; }
   }
@@ -371,7 +372,7 @@ function updateBro(b, dt){
     tryMove(b, wx*sp*dt, wy*sp*dt);
     b.moving = sp > 0; b.anim += dt*sp*3.1; b.fx = wx; b.fy = wy;
     tire(b, dt*.2*(b.carry?1.8:1)*(G.rain?1.3:1));
-  } else { b.moving = false; b.sprinting = false; }
+  } else if(!b.clickT) { b.moving = false; b.sprinting = false; }
   b.hidden = !b.moving && !(b.carry && ['ledger','packet'].includes(b.carry.kind)) && G.peds.filter(p => dist(p,b) < 1.7).length >= 2;
   for(let k=G.bottles.length-1;k>=0;k--){ const t = G.bottles[k]; if(Math.hypot(t.x-b.x,t.y-b.y) < .5 && b.bottles < 15){ G.bottles.splice(k,1); b.bottles++; float(b,'+bottle','#9fd8ff'); AUD.sfx('pickup'); } }
   if(b.polish) b.polish.t += dt;
