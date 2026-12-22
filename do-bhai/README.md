@@ -13,12 +13,23 @@ An isometric co-op story game. Two orphaned brothers on the streets of Mumbai le
 | [`GDD.md`](GDD.md) | Systems, missions, jobs, controls |
 | [`PRODUCTION_PLAN.md`](PRODUCTION_PLAN.md) | Asset pipeline and laptop toolchain |
 | [`tools/sync-windows.ps1`](tools/sync-windows.ps1) | Clone or sync this project into `D:\Games\Do Bhai` |
+| [`tools/build-windows.sh`](tools/build-windows.sh) | Builds the shareable `DoBhai-Windows.zip` with `Do Bhai.exe` |
 | [`tools/rebuild-assets.bat`](tools/rebuild-assets.bat) | Re-render all sprites with your local Blender |
 
 ## Play
 - **2 / Enter:** local co-op. P1 Arjun uses **WASD + E**, and P2 Kabir uses **Arrows + `/`**.
 - **1: Single Player.** You play Arjun and Kabir is an AI partner with pathfinding. He follows you, helps lift trunks, stays close at night and when police are chasing, cuts off the thief in *Chor!*, takes a separate tiffin route, runs the guard distraction in the heist and races you to the train. **Q** swaps which brother you play, **F** tells him to wait or follow, and **G** sends him off to collect and sell bottles on his own. He also buys himself food when he's hungry.
 - **C:** continue a saved game (it saves every night). The mouse wheel zooms.
+
+## What's new in v0.3 (the AAA pass)
+- **Art v2:** every model has weathering, edge bevels and contact shadows, with cinematic colour management. Facades are dressed with chajjas, grills, AC units, pipes, plants, curtains and laundry. There are new street props (film hoardings, scooters, gas cylinders, plastic chairs, crates).
+- **Characters v2:** rebuilt with faces, knees, elbows, hands and footwear. Every character walks in 8 directions with a 6-frame cycle, and dialogue uses close-up 3D portraits.
+- **The world:** a backdrop city ring with no map void, overhead cable bundles, pigeon flocks that scatter, stall steam, vehicle exhaust, sprint dust, rain splashes and coin sparks.
+- **Lighting:** a time-of-day colour grade with golden-hour god rays, bloom on lamps, windows and headlights, film grain and vignette. Buildings fade when they hide a character.
+- **Audio:** a live procedural score (tanpura, teentaal tabla, bansuri in Raag Yaman, and a dhol chase mode), city, sea and rain ambience, horns, and a full set of sound effects.
+- **Gameplay:** sprint with stamina (sprinting near police makes you visible), hiding in crowds, instant mission retry, mission banners, hit-stop and screen shake, an upgrade shop, gamepad support (2 pads for co-op) and +/− zoom.
+- **UI:** brand typography (Fraunces + Hanken Grotesk), a live-city main menu, pause and settings, cinematic letterbox dialogue with a typewriter effect, and a portrait HUD.
+- See [`ART_DIRECTION.md`](ART_DIRECTION.md) for the quality bar.
 
 ## What's in v0.2
 - A 56×48 map with 7 districts: Chowpatty beach, Marine Drive, Churchgate station, the Fort offices, a Crawford-style market with a maidan, the Girgaon chawls, and the Sawant Infra construction site.

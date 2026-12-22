@@ -70,6 +70,7 @@ def want(name):
 
 
 def finish(c, name, glb=True, **kw):
+    if 'samples' in kw: kw['samples'] = int(kw['samples'] * 1.5)
     render_coll(c, name, SPR, manifest, **kw)
     if glb:
         bpy.ops.object.select_all(action='DESELECT')
@@ -195,38 +196,67 @@ def build_tiles():
 FLOOR = 1.05
 
 
+def _face_box(b, face, at, u0, n0, z0, u1, n1, z1, m):
+    """Box on a facade. face 'y': the +y face at y=at, u runs along x. face 'x': the +x face at x=at, u runs along y. n = outward depth."""
+    if face == 'y':
+        b.box(u0, at + n0, z0, u1, at + n1, z1, m)
+    else:
+        b.box(at + n0, u0, z0, at + n1, u1, z1, m)
+
+
+def dress_window(b, face, at, c, zb, lit, wm, frame, balcony, ac, idx):
+    fb = lambda u0, n0, z0, u1, n1, z1, m: _face_box(b, face, at, u0, n0, z0, u1, n1, z1, m)
+    glass = 'winlit' if R.random() < lit else wm
+    fb(c - .17, -.03, zb, c + .17, .005, zb + .45, glass)                 # recessed glass
+    if glass == 'winlit' and R.random() < .6:                               # curtain half-drawn
+        fb(c - .17, -.02, zb, c - .02, .008, zb + .45, R.choice(['clothR', 'clothY', 'clothP', 'clothB', 'clothG']))
+    fb(c - .2, 0, zb - .05, c + .2, .06, zb, frame)                         # sill
+    fb(c - .2, 0, zb + .45, c + .2, .03, zb + .49, frame)                   # lintel
+    fb(c - .2, 0, zb, c - .17, .03, zb + .45, frame); fb(c + .17, 0, zb, c + .2, .03, zb + .45, frame)
+    fb(c - .015, 0, zb, c + .015, .02, zb + .45, frame)                     # mullion
+    fb(c - .28, 0, zb + .52, c + .28, .24, zb + .56, 'concrete')            # chajja sunshade
+    if balcony:
+        fb(c - .3, 0, zb - .1, c + .3, .3, zb - .05, 'concrete')
+        for k in range(7):
+            u = c - .28 + k * .093
+            fb(u, .27, zb - .05, u + .018, .29, zb + .22, 'rail_iron')
+        fb(c - .3, .27, zb + .2, c + .3, .3, zb + .23, 'rail_iron')
+        if R.random() < .5:                                                 # potted plants / laundry on balcony
+            fb(c - .25, .05, zb - .05, c - .13, .17, zb + .06, 'brick'); b_ = R.choice(['leaf', 'leaf2'])
+            fb(c - .27, .03, zb + .06, c - .11, .19, zb + .18, b_)
+        else:
+            fb(c - .1, .2, zb + .05, c + .14, .22, zb + .25, R.choice(['clothR', 'clothY', 'clothB', 'clothP', 'whiteK']))
+    else:
+        r = R.random()
+        if r < .45:                                                         # window grill cage
+            fb(c - .21, .0, zb - .02, c + .21, .14, zb + .005, 'rail_iron')
+            fb(c - .21, .0, zb + .47, c + .21, .14, zb + .49, 'rail_iron')
+            for k in range(6):
+                u = c - .2 + k * .08
+                fb(u, .12, zb, u + .012, .135, zb + .47, 'rail_iron')
+            if R.random() < .5:
+                fb(c - .12, .02, zb + .005, c - .02, .1, zb + .08, 'brick'); fb(c - .14, .0, zb + .08, c, .12, zb + .17, 'leaf2')
+        elif ac and r < .7:
+            fb(c - .15, 0, zb - .32, c + .15, .2, zb - .08, 'ac')
+            fb(c - .1, .2, zb - .28, c + .1, .205, zb - .12, 'rail_iron')
+    if idx % 3 == 2 and R.random() < .5:                                    # drain pipe between bays
+        if face == 'y':
+            b.cyl(c + .33, at + .05, 0, zb + .6, .028, 'concreteD', seg=8)
+        else:
+            b.cyl(at + .05, c + .33, 0, zb + .6, .028, 'concreteD', seg=8)
+
+
 def windows_on(b, x0, y0, x1, y1, z0, floors, bays_x, bays_y, wm='win', lit=.35, balcony=False, ac=True, frame='frame'):
-    """Windows on the visible +y face (y=y1) along x, and +x face (x=x1) along y."""
+    """Dressed windows on the visible +y face (y=y1) along x, and +x face (x=x1) along y."""
     for f in range(floors):
         zb = z0 + f * FLOOR + .35
         for i in range(bays_x):
-            cxw = x0 + (i + .5) * (x1 - x0) / bays_x
-            m = 'winlit' if R.random() < lit else wm
-            b.box(cxw - .17, y1, zb, cxw + .17, y1 + .02, zb + .45, m)
-            b.box(cxw - .2, y1, zb - .04, cxw + .2, y1 + .05, zb, frame)
-            b.box(cxw - .2, y1, zb + .45, cxw + .2, y1 + .04, zb + .49, frame)
-            if balcony and i % 2 == 0:
-                b.box(cxw - .3, y1, zb - .1, cxw + .3, y1 + .3, zb - .05, 'concrete')
-                for k in range(5):
-                    xx = cxw - .28 + k * .14
-                    b.box(xx, y1 + .27, zb - .05, xx + .02, y1 + .29, zb + .22, 'rail_iron')
-                b.box(cxw - .3, y1 + .27, zb + .2, cxw + .3, y1 + .3, zb + .23, 'rail_iron')
-            elif ac and R.random() < .25:
-                b.box(cxw - .14, y1, zb - .3, cxw + .14, y1 + .18, zb - .08, 'ac')
+            dress_window(b, 'y', y1, x0 + (i + .5) * (x1 - x0) / bays_x, zb, lit, wm, frame, balcony and i % 2 == 0, ac, i)
         for j in range(bays_y):
-            cyw = y0 + (j + .5) * (y1 - y0) / bays_y
-            m = 'winlit' if R.random() < lit else wm
-            b.box(x1, cyw - .17, zb, x1 + .02, cyw + .17, zb + .45, m)
-            b.box(x1, cyw - .2, zb - .04, x1 + .05, cyw + .2, zb, frame)
-            b.box(x1, cyw - .2, zb + .45, x1 + .04, cyw + .2, zb + .49, frame)
-            if balcony and j % 2 == 1:
-                b.box(x1, cyw - .3, zb - .1, x1 + .3, cyw + .3, zb - .05, 'concrete')
-                for k in range(5):
-                    yy = cyw - .28 + k * .14
-                    b.box(x1 + .27, yy, zb - .05, x1 + .29, yy + .02, zb + .22, 'rail_iron')
-                b.box(x1 + .27, cyw - .3, zb + .2, x1 + .3, cyw + .3, zb + .23, 'rail_iron')
-            elif ac and R.random() < .25:
-                b.box(x1, cyw - .14, zb - .3, x1 + .18, cyw + .14, zb - .08, 'ac')
+            dress_window(b, 'x', x1, y0 + (j + .5) * (y1 - y0) / bays_y, zb, lit, wm, frame, balcony and j % 2 == 1, ac, j)
+    if R.random() < .6:                                                     # satellite dish
+        zz = z0 + floors * FLOOR - .2
+        b.sphere(x1 + .12, y0 + (y1 - y0) * .3, zz, .16, 'ac', sx=.35, seg=10, rings=4, half=True)
 
 
 def rooftop(b, x0, y0, x1, y1, z):
@@ -766,6 +796,58 @@ def build_props():
             b.sphere(.2 + i * .17, 1.95, 2.15, .04, 'bulb', seg=6, rings=3)
     prop('p_ganpati', ganpati, night=True, samples=32)
 
+    def hoarding(b, c):  # film billboard on a steel frame
+        for x in (.3, 2.7):
+            b.box(x, .45, 0, x + .08, .53, 2.0, 'rail_iron')
+        for z in (.7, 1.3):
+            b.box(.3, .5, z, 2.78, .52, z + .04, 'rail_iron')
+        b.box(0, .52, 1.9, 3.0, .62, 3.5, 'black')
+        b.box(.05, .62, 1.95, 2.95, .63, 3.45, 'clothP')
+        b.box(.05, .63, 1.95, 1.3, .64, 3.45, 'signR')
+        b.sphere(.65, .66, 2.8, .32, 'skinM', sx=.9, sy=.2, seg=12, rings=6)
+        b.sphere(.65, .66, 3.0, .3, 'hairB', sx=1.0, sy=.22, sz=.6, seg=12, rings=6, half=True)
+        b.box(.3, .64, 2.0, 1.0, .65, 2.5, 'shirtA')
+        text(c, 'DIL SE', 2.15, .645, 3.1, .3, 'signY')
+        text(c, 'BAMBAI', 2.15, .645, 2.7, .3, 'signTxt')
+        text(c, 'NOW SHOWING', 2.15, .645, 2.25, .13, 'signTxt')
+        for x in (.4, 1.5, 2.6):
+            b.box(x, .62, 3.5, x + .04, .9, 3.54, 'rail_iron'); b.box(x - .08, .85, 3.45, x + .12, .95, 3.52, 'bulb')
+    prop('p_hoarding', hoarding, night=True, samples=40)
+
+    def scooter(b, c):
+        b.cyl(.5, .14, .12, .2, .14, 'tyre', axis='y', seg=14); b.cyl(.5, .14, .95, 1.03, .14, 'tyre', axis='y', seg=14)
+        b.sphere(.5, .32, .28, .19, 'signB', sx=.75, sy=1.4, sz=.75, seg=12, rings=6)
+        b.box(.42, .55, .15, .58, .75, .4, 'signB')
+        b.box(.4, .2, .45, .6, .55, .5, 'black')
+        b.cyl(.5, .8, .2, .95, .025, 'chrome', seg=6) if False else b.box(.48, .82, .2, .52, .86, .9, 'chrome')
+        b.box(.3, .84, .88, .7, .88, .91, 'black'); b.sphere(.5, .9, .82, .06, 'headl', seg=8, rings=4)
+    prop('p_scooter', scooter)
+
+    def cylinders(b, c):
+        for i, (x, y) in enumerate([(.3, .35), (.6, .4), (.45, .7)]):
+            b.cyl(x, y, 0, .45, .13, 'signR', seg=14); b.cyl(x, y, .45, .52, .09, 'signR', seg=12, r2=.05)
+            b.cyl(x, y, .52, .58, .04, 'steel', seg=8)
+    prop('p_cylinders', cylinders)
+
+    def chairs(b, c):
+        for i, (x, y, m) in enumerate([(.3, .35, 'clothR'), (.7, .55, 'signB')]):
+            b.box(x - .14, y - .14, .3, x + .14, y + .14, .34, m)
+            b.box(x - .14, y - .15, .34, x + .14, y - .11, .62, m)
+            for dx in (-.12, .12):
+                for dy in (-.12, .12):
+                    b.box(x + dx - .015, y + dy - .015, 0, x + dx + .015, y + dy + .015, .3, m)
+    prop('p_chairs', chairs)
+
+    def crates(b, c):
+        for i, (x, y, z) in enumerate([(.1, .15, 0), (.5, .2, 0), (.3, .5, 0), (.25, .3, .3)]):
+            b.box(x, y, z, x + .38, y + .32, z + .3, 'wood')
+            for k in range(3):
+                b.box(x - .005, y - .005, z + .04 + k * .09, x + .385, y + .325, z + .07 + k * .09, 'woodD')
+            if i < 2:
+                for q in range(4):
+                    b.sphere(x + .08 + (q % 2) * .2, y + .08 + (q // 2) * .15, z + .32, .06, R.choice(['saffron', 'signG', 'signR', 'marigoldY']), seg=8, rings=4)
+    prop('p_crates', crates)
+
 
 # ================================================================== VEHICLES
 DIRS = {'px': (1, 0), 'py': (0, 1), 'nx': (-1, 0), 'ny': (0, -1)}
@@ -873,111 +955,259 @@ def build_vehicles():
 
 
 # ================================================================== CHARACTERS
+# ------------------------------------------------------------------ characters v2 (jointed, 8 directions)
+for n, c, *rest in [('skinD', '#7a4b30', .55), ('skinM', '#93603f', .55), ('skinLt', '#b07a55', .55), ('lip', '#5a2a22', .5),
+                    ('hairG', '#8a8682', .7), ('vest', '#f2efe8', .9), ('jacket', '#2b2b30', .8), ('cargo', '#7d7a5a', .9),
+                    ('shoeB', '#2a1c14', .5), ('shoeW', '#e8e4dc', .6), ('bindi', '#c0102a', .4), ('glassesF', '#111111', .3),
+                    ('sareeG', '#d9a520', .4), ('kurtaW', '#f4f0e6', .9), ('khakiB', '#6b5a3a', .7), ('redCheck', '#b8352a', .9)]:
+    defmat(n, c, *rest, grime=.08)
 CHARS = {
-    #       h      skin     shirt      pants      hair    extras
-    'arjun': dict(h=1.25, skin='skin', shirt='shirtA', pants='pantsA', hair='hairB', long=True, extra=['sleeves']),
-    'kabir': dict(h=.95, skin='skinL', shirt='shirtK', pants='shortsK', hair='hairB', long=False, extra=['bag']),
-    'havaldar': dict(h=1.35, skin='skin', shirt='khaki', pants='khaki', hair='hairB', long=True, extra=['cap', 'belt', 'lathi', 'belly', 'mustache']),
-    'pakya': dict(h=1.3, skin='skin', shirt='pakyaS', pants='jeans', hair='hairB', long=True, extra=['chain', 'shades']),
-    'office': dict(h=1.3, skin='skinL', shirt='officeS', pants='officeP', hair='hairB', long=True, extra=['tie', 'briefcase']),
-    'saree': dict(h=1.2, skin='skinL', shirt='saree', pants='saree', hair='hairB', long=True, extra=['saree', 'bun']),
-    'dabbawala': dict(h=1.28, skin='skin', shirt='whiteK', pants='whiteK', hair='hairB', long=True, extra=['gandhicap', 'tiffin']),
-    'kid': dict(h=.85, skin='skin', shirt='kidS', pants='shortsK', hair='hairB', long=False, extra=[]),
-    'tourist': dict(h=1.35, skin='skinL', shirt='tourS', pants='hatS', hair='clothY', long=False, extra=['hat', 'camera']),
-    'boss': dict(h=1.35, skin='skin', shirt='whiteK', pants='whiteK', hair='hairB', long=True, extra=['chain', 'belly', 'shades']),
+  'arjun':    dict(h=1.25, skin='skinM', shirt='shirtA', pants='pantsA', shoe='chappal', hair='messy', sleeves='rolled', long=True, extra=['hem', 'pocket']),
+  'kabir':    dict(h=.98, skin='skinLt', shirt='shirtK', pants='shortsK', shoe='chappal', hair='mop', sleeves='short', long=False, kid=True, extra=['bag', 'baggy']),
+  'havaldar': dict(h=1.35, skin='skinD', shirt='khaki', pants='khaki', shoe='shoeB', hair='short', sleeves='short', long=True, extra=['cap', 'belt', 'lathi', 'belly', 'mustache', 'pocket']),
+  'pakya':    dict(h=1.32, skin='skinM', shirt='pakyaS', pants='jeans', shoe='shoeW', hair='slick', sleeves='rolled', long=True, extra=['vest', 'chain', 'shades']),
+  'office':   dict(h=1.3, skin='skinLt', shirt='officeS', pants='officeP', shoe='shoeB', hair='side', sleeves='long', long=True, extra=['tie', 'briefcase', 'glasses']),
+  'saree':    dict(h=1.2, skin='skinLt', shirt='saree', pants='saree', shoe='chappal', hair='bun', sleeves='short', long=True, female=True, extra=['saree', 'bindi']),
+  'dabbawala':dict(h=1.28, skin='skinD', shirt='kurtaW', pants='kurtaW', shoe='chappal', hair='short', sleeves='long', long=True, extra=['gandhicap', 'kurta', 'tiffin', 'mustache']),
+  'kid':      dict(h=.86, skin='skinD', shirt='kidS', pants='shortsK', shoe='chappal', hair='mop', sleeves='short', long=False, kid=True, extra=[]),
+  'tourist':  dict(h=1.36, skin='skinLt', shirt='tourS', pants='cargo', shoe='shoeW', hair='side', sleeves='short', long=False, extra=['hat', 'camera', 'backpack']),
+  'boss':     dict(h=1.36, skin='skinM', shirt='kurtaW', pants='kurtaW', shoe='shoeB', hair='grey', sleeves='long', long=True, extra=['kurta', 'nehru', 'chain', 'belly', 'glasses', 'mustacheG']),
 }
-POSES = {'idle': (0, 0, 0), 'w1': (28, -28, 0), 'w2': (-28, 28, 0), 'c1': (24, -24, 1), 'c2': (-24, 24, 1), 'ci': (0, 0, 1)}
+NDIR = 8
 
 
-def make_char(name, spec, c):
-    s = spec['h'] / 1.25
+def capsule(b, x, y, z0, z1, r0, r1, m, seg=12):
+    b.cyl(x, y, z0, z1, r0, m, seg=seg, r2=r1, cap=False)
+    b.sphere(x, y, z0, r0, m, seg=seg, rings=4)
+    b.sphere(x, y, z1, r1, m, seg=seg, rings=4)
+
+
+def make_char(name, sp, c):
+    s = sp['h'] / 1.3
+    kid = sp.get('kid'); hs = 1.18 if kid else 1.0           # kids: bigger heads
+    ex = sp['extra']; fem = sp.get('female')
     root = bpy.data.objects.new(name + '_root', None); c.objects.link(root)
-    hip = .58 * s
+    knee, hip, chest, sh = .36 * s, .66 * s, .9 * s, 1.02 * s
+    if kid: knee, hip, chest, sh = .31 * s, .58 * s, .82 * s, .93 * s
+    bw = (1.12 if 'baggy' in ex else 1.0) * (.92 if fem else 1.0)
+    P = {}
 
-    def part(nm, fn, pivot):
-        b = B(); fn(b)
-        o = b.obj(f'{name}_{nm}', c, parent=root, loc=pivot)
-        return o
-    legw = .085 * s
-    parts = {}
-    for side, sx in (('L', -.075), ('R', .075)):
-        def leg(b, sx=sx):
-            if spec['long']:
-                b.box(-legw, -legw, -hip + .06 * s, legw, legw, 0, spec['pants'])
-            else:
-                b.box(-legw, -legw, -hip * .45, legw, legw, 0, spec['pants'])
-                b.box(-legw * .8, -legw * .8, -hip + .06 * s, legw * .8, legw * .8, -hip * .45, spec['skin'])
-            b.box(-legw, -legw * .9, -hip, legw, legw * 1.6, -hip + .05 * s, 'chappal')
-        if 'saree' in spec['extra']:
-            def leg(b):
-                b.box(-legw * .7, -legw * .7, -hip + .05 * s, legw * .7, legw * .7, 0, spec['skin'])
-                b.box(-legw, -legw * .9, -hip, legw, legw * 1.6, -hip + .05 * s, 'chappal')
-        parts['leg' + side] = part('leg' + side, leg, (sx * s, 0, hip))
-    tor_h = .42 * s
-    sh = hip + tor_h
+    def part(nm, fn, pivot, parent):
+        bb = B(); bb.nobevel = True; fn(bb)
+        o = bb.obj(f'{name}_{nm}', c, parent=parent, loc=pivot)
+        for poly in o.data.polygons: poly.use_smooth = True
+        P[nm] = o; return o
 
-    def torso(b):
-        bw = .17 * s
-        b.box(-bw, -.1 * s, hip - .04, bw, .1 * s, sh, spec['shirt'])
-        b.cyl(0, 0, sh, sh + .07 * s, .045 * s, spec['skin'], seg=8)
-        hs = .145 * s; hz = sh + .2 * s
-        b.sphere(0, 0, hz, hs, spec['skin'], seg=14, rings=7)
-        b.sphere(0, -.035 * s, hz + .035 * s, hs * 1.02, spec['hair'], sy=1.0, seg=14, rings=7, half=True)
-        b.box(-hs, -.06 * s, hz - .02 * s, hs, .02 * s, hz + .04 * s, spec['hair'])
-        for ex_ in (-1, 1):
-            b.box(ex_ * .055 * s - .022 * s, hs * .86, hz - .005 * s, ex_ * .055 * s + .022 * s, hs * .92, hz + .03 * s, 'white')
-            b.box(ex_ * .05 * s - .012 * s, hs * .9, hz - .002 * s, ex_ * .05 * s + .012 * s, hs * .95, hz + .026 * s, 'eye')
-        b.box(-.04 * s, hs * .84, hz - .07 * s, .04 * s, hs * .9, hz - .055 * s, 'woodD')
-        b.sphere(0, hs * .95, hz - .025 * s, .022 * s, spec['skin'], seg=6, rings=3)
-        ex = spec['extra']
+    # --- body (pelvis + torso + head), pivot at hip
+    def body(b):
+        tl = sh - hip
+        b.sphere(0, 0, .02 * s, .118 * s * bw, sp['pants'], sx=1.12, sy=.82, sz=.75, seg=14, rings=6)          # pelvis
+        b.cyl(0, 0, -.02 * s, tl - .04 * s, .108 * s * bw, sp['shirt'], seg=16, r2=.125 * s * bw, ry=.72)         # torso
+        b.sphere(0, 0, tl - .05 * s, .13 * s * bw, sp['shirt'], sx=1.08, sy=.66, sz=.55, seg=16, rings=6)        # shoulders
+        if fem:
+            b.sphere(-.045 * s, .06 * s, tl - .16 * s, .05 * s, sp['shirt'], seg=10, rings=5); b.sphere(.045 * s, .06 * s, tl - .16 * s, .05 * s, sp['shirt'], seg=10, rings=5)
+        if 'hem' in ex:   # untucked shirt hem
+            b.cyl(0, 0, -.06 * s, .02 * s, .122 * s, sp['shirt'], seg=16, r2=.112 * s, ry=.75)
+        if 'baggy' in ex:
+            b.cyl(0, 0, -.1 * s, .0, .135 * s, sp['shirt'], seg=16, r2=.12 * s, ry=.78)
+        if 'kurta' in ex:  # long kurta to the knee
+            b.cyl(0, 0, -(hip - knee) - .04 * s, .02 * s, .15 * s, sp['shirt'], seg=16, r2=.118 * s, ry=.8)
         if 'belly' in ex:
-            b.sphere(0, .05 * s, hip + .15 * s, .16 * s, spec['shirt'], sy=.8, seg=10, rings=5)
-        if 'mustache' in ex:
-            b.box(-.05 * s, .14 * s, sh + .14 * s, .05 * s, .155 * s, sh + .16 * s, 'hairB')
+            b.sphere(0, .05 * s, .14 * s, .13 * s, sp['shirt'], sx=1.0, sy=.85, sz=.95, seg=14, rings=6)
+        if 'pocket' in ex:
+            b.box(.035 * s, .088 * s, tl - .22 * s, .085 * s, .094 * s, tl - .15 * s, sp['shirt'])
+        for k in range(4):
+            b.sphere(0, .09 * s, .06 * s + k * (tl - .12 * s) / 4, .009 * s, 'white' if sp['shirt'] != 'whiteK' else 'gold', sy=.5, seg=6, rings=3)  # buttons
+        if 'vest' in ex:
+            b.box(-.05 * s, .086 * s, .1 * s, .05 * s, .092 * s, tl - .06 * s, 'vest')
+        if 'nehru' in ex:
+            b.cyl(0, 0, .0, tl - .05 * s, .124 * s, 'jacket', seg=16, r2=.132 * s, ry=.76, cap=False)
+            b.box(-.004 * s, .099 * s, .02 * s, .004 * s, .102 * s, tl - .07 * s, 'gold')
         if 'belt' in ex:
-            b.box(-bw - .005, -.105 * s, hip + .02, bw + .005, .105 * s, hip + .06, 'belt')
-        if 'cap' in ex:
-            b.cyl(0, 0, sh + .3 * s, sh + .4 * s, .16 * s, 'khaki', seg=12)
-            b.cyl(0, 0, sh + .28 * s, sh + .31 * s, .16 * s, 'capBlue', seg=12)
-            b.box(-.1 * s, .1 * s, sh + .28 * s, .1 * s, .24 * s, sh + .3 * s, 'black')
-        if 'gandhicap' in ex:
-            b.box(-.11 * s, -.15 * s, sh + .3 * s, .11 * s, .15 * s, sh + .39 * s, 'whiteK')
-        if 'hat' in ex:
-            b.cyl(0, 0, sh + .3 * s, sh + .32 * s, .26 * s, 'hatS', seg=14)
-            b.cyl(0, 0, sh + .32 * s, sh + .42 * s, .15 * s, 'hatS', seg=12)
-        if 'chain' in ex:
-            b.box(-.08 * s, .1 * s, sh - .12 * s, .08 * s, .11 * s, sh - .1 * s, 'gold')
-        if 'shades' in ex:
-            b.box(-.09 * s, .14 * s, sh + .19 * s, .09 * s, .16 * s, sh + .235 * s, 'black')
+            b.cyl(0, 0, .0, .035 * s, .118 * s * bw, 'belt', seg=16, ry=.76)
+            b.box(-.02 * s, .085 * s, .005 * s, .02 * s, .095 * s, .03 * s, 'gold')
         if 'tie' in ex:
-            b.box(-.02 * s, .1 * s, sh - .25 * s, .02 * s, .11 * s, sh - .02 * s, 'tie')
+            b.box(-.016 * s, .087 * s, .06 * s, .016 * s, .097 * s, tl - .07 * s, 'tie'); b.sphere(0, .092 * s, tl - .065 * s, .02 * s, 'tie', seg=6, rings=3)
+        if 'chain' in ex:
+            for k in range(9):
+                a = math.pi * (.15 + .7 * k / 8)
+                b.sphere(math.cos(a) * .06 * s, .07 * s + math.sin(a) * .02 * s, tl - .06 * s - math.sin(a) * .07 * s, .009 * s, 'gold', seg=6, rings=3)
+        if 'saree' in ex:  # draped skirt + pallu across the chest
+            b.cyl(0, 0, -hip + .03 * s, .04 * s, .17 * s, 'saree', seg=18, r2=.12 * s, ry=.85)
+            b.cyl(0, 0, -hip + .03 * s, -hip + .07 * s, .172 * s, 'sareeG', seg=18, r2=.168 * s, ry=.85)
+            old = b.push(T(0, .0, tl - .2 * s) @ RY(math.radians(38)))
+            b.box(-.035 * s, -.1 * s, -.16 * s, .035 * s, .105 * s, .16 * s, 'saree')
+            b.box(-.037 * s, .1 * s, -.16 * s, .037 * s, .108 * s, .16 * s, 'sareeG')
+            b.M = old
         if 'bag' in ex:
-            b.box(-.13 * s, -.2 * s, hip + .05, .13 * s, -.1 * s, sh - .02, 'bagK')
-            b.box(-.12 * s, -.1 * s, sh - .06, -.09 * s, .1 * s, sh - .02, 'bagK'); b.box(.09 * s, -.1 * s, sh - .06, .12 * s, .1 * s, sh - .02, 'bagK')
-        if 'saree' in ex:
-            b.cyl(0, 0, .02, hip + .04, .2 * s, 'saree', r2=.16 * s, seg=12)
-            b.box(-.17 * s, -.11 * s, sh - .25 * s, .05 * s, .11 * s, sh - .2 * s, 'sareeB')
-        if 'bun' in ex:
-            b.sphere(0, -.15 * s, sh + .22 * s, .07 * s, 'hairB', seg=8, rings=4)
+            b.box(-.1 * s, -.19 * s, .06 * s, .1 * s, -.08 * s, tl - .04 * s, 'bagK')
+            b.box(-.09 * s, -.2 * s, .08 * s, .09 * s, -.185 * s, .2 * s, 'clothY')
+            for xx in (-.07, .07):
+                b.box((xx - .015) * s, -.1 * s, tl - .1 * s, (xx + .015) * s, .1 * s, tl - .05 * s, 'bagK')
+        if 'backpack' in ex:
+            b.box(-.11 * s, -.21 * s, .05 * s, .11 * s, -.08 * s, tl - .02 * s, 'cargo')
         if 'camera' in ex:
-            b.box(-.06 * s, .1 * s, sh - .2 * s, .06 * s, .16 * s, sh - .12 * s, 'black')
-        if 'sleeves' in ex:
-            b.box(-.17 * s, .1 * s, hip + .2 * s, .17 * s, .105 * s, hip + .23 * s, 'shirtA')
-    parts['torso'] = part('torso', torso, (0, 0, 0))
+            b.box(-.05 * s, .1 * s, tl - .26 * s, .05 * s, .15 * s, tl - .19 * s, 'black'); b.cyl(0, tl - .225 * s, .15 * s, .18 * s, .022 * s, 'glassD', axis='y', seg=10)
+        # neck + head
+        hz = tl + .16 * s * hs
+        b.cyl(0, 0, tl - .04 * s, hz - .06 * s, .042 * s, sp['skin'], seg=10)
+        H = .105 * s * hs
+        b.sphere(0, 0, hz, H, sp['skin'], sx=.9, sy=.98, sz=1.08, seg=18, rings=9)                            # skull
+        b.sphere(0, .03 * s, hz - .045 * s * hs, H * .72, sp['skin'], sx=.95, sy=.9, sz=.7, seg=14, rings=6)    # jaw
+        for xx in (-1, 1):
+            b.sphere(xx * H * .9, -.005 * s, hz - .005 * s, H * .2, sp['skin'], sx=.5, seg=8, rings=4)          # ears
+            b.sphere(xx * H * .34, H * .82, hz + .008 * s, H * .13, 'white', sx=1.15, sy=.45, sz=.8, seg=10, rings=5)  # eye white
+            b.sphere(xx * H * .34, H * .88, hz + .006 * s, H * .075, 'eye', sy=.45, seg=8, rings=4)               # iris
+            b.sphere(xx * H * .34, H * .8, hz + H * .1, H * .15, sp['skin'], sx=1.1, sy=.5, sz=.35, seg=10, rings=4)  # upper lid
+            b.box(xx * H * .36 - H * .18, H * .8, hz + H * .27, xx * H * .36 + H * .18, H * .92, hz + H * .36, 'hairB' if sp['hair'] != 'grey' else 'hairG')  # brows
+        b.sphere(0, H * .98, hz - H * .18, H * .14, sp['skin'], sx=.8, sz=1.2, seg=8, rings=4)                    # nose
+        b.box(-H * .17, H * .86, hz - H * .5, H * .17, H * .9, hz - H * .465, 'lip')                              # mouth
+        b.sphere(-H * .19, H * .85, hz - H * .46, H * .04, 'lip', seg=6, rings=3); b.sphere(H * .19, H * .85, hz - H * .46, H * .04, 'lip', seg=6, rings=3)  # smile corners
+        hm = 'hairG' if sp['hair'] == 'grey' else 'hairB'
+        hst = sp['hair']
+        if hst in ('messy', 'mop', 'short', 'side', 'slick', 'grey', 'bun'):
+            b.sphere(0, -H * .1, hz + H * .18, H * 1.04, hm, sx=.94, sy=1.02, sz=.92, seg=16, rings=8, half=True)
+            b.sphere(0, -H * .35, hz + H * .02, H * .9, hm, sx=.95, sy=.75, sz=.85, seg=14, rings=6)          # back of head
+        if hst == 'messy':
+            for k in range(7):
+                a = k * .9
+                b.sphere(math.cos(a) * H * .5, math.sin(a) * H * .5 - H * .05, hz + H * .85, H * .32, hm, seg=8, rings=4)
+            b.sphere(H * .3, H * .65, hz + H * .58, H * .3, hm, sz=.6, seg=8, rings=4)
+        if hst == 'mop':
+            b.sphere(0, H * .5, hz + H * .55, H * .62, hm, sx=1.3, sy=.6, sz=.5, seg=12, rings=5)               # fringe
+            for k in range(6):
+                a = k * 1.05
+                b.sphere(math.cos(a) * H * .55, math.sin(a) * H * .45 - H * .1, hz + H * .78, H * .3, hm, seg=8, rings=4)
+        if hst == 'side':
+            b.sphere(H * .35, H * .35, hz + H * .7, H * .5, hm, sx=1.4, sz=.45, seg=10, rings=5)
+        if hst == 'slick':
+            b.sphere(0, H * .1, hz + H * .75, H * .75, hm, sx=1.05, sy=1.25, sz=.45, seg=12, rings=5)
+        if hst == 'bun':
+            b.sphere(0, -H * 1.05, hz + H * .05, H * .45, hm, seg=10, rings=5)
+            b.sphere(0, H * .25, hz + H * .7, H * .7, hm, sx=1.2, sy=.8, sz=.4, seg=10, rings=5)
+        if 'mustache' in ex or 'mustacheG' in ex:
+            b.sphere(0, H * .9, hz - H * .33, H * .3, 'hairG' if 'mustacheG' in ex else 'hairB', sx=1.6, sy=.45, sz=.35, seg=10, rings=4)
+        if 'bindi' in ex:
+            b.sphere(0, H * .98, hz + H * .3, H * .07, 'bindi', sy=.4, seg=6, rings=3)
+        if 'shades' in ex:
+            b.box(-H * .7, H * .86, hz - H * .02, H * .7, H * 1.0, hz + H * .2, 'glassesF')
+        if 'glasses' in ex:
+            for xx in (-1, 1):
+                b.cyl(xx * H * .36, hz + .006 * s, H * .95, H * 1.0, H * .2, 'glassesF', axis='y', seg=10, r2=H * .2)
+            b.box(-H * .16, H * .95, hz + H * .05, H * .16, H * 1.0, hz + H * .09, 'glassesF')
+        if 'cap' in ex:
+            b.cyl(0, -H * .05, hz + H * .45, hz + H * 1.25, H * 1.08, 'khaki', seg=18, r2=H * 1.12)
+            b.cyl(0, -H * .05, hz + H * .45, hz + H * .65, H * 1.1, 'capBlue', seg=18)
+            b.sphere(0, H * .85, hz + H * .5, H * .6, 'black', sx=1.2, sy=.8, sz=.12, seg=12, rings=4, half=True)
+            b.sphere(0, H * 1.0, hz + H * .9, H * .14, 'gold', sy=.4, seg=8, rings=3)
+        if 'gandhicap' in ex:
+            b.box(-H * .78, -H * .95, hz + H * .55, H * .78, H * .95, hz + H * 1.25, 'kurtaW')
+            b.box(-H * .78, -H * .95, hz + H * .55, H * .78, H * .95, hz + H * .65, 'whiteK')
+        if 'hat' in ex:
+            b.cyl(0, 0, hz + H * .6, hz + H * .68, H * 1.9, 'hatS', seg=20)
+            b.cyl(0, 0, hz + H * .68, hz + H * 1.35, H * 1.0, 'hatS', seg=16, r2=H * .9)
+            b.cyl(0, 0, hz + H * .68, hz + H * .82, H * 1.02, 'clothR', seg=16)
+    part('body', body, (0, 0, hip), root)
+    # --- legs: thigh (pivot hip) -> shin (pivot knee)
     for side, sx in (('L', -1), ('R', 1)):
-        def arm(b, sx=sx):
-            aw = .05 * s
-            b.box(-aw, -aw, -.36 * s, aw, aw, 0, spec['shirt'] if spec['long'] else spec['skin'])
-            b.box(-aw * 1.2, -aw * 1.2, -.16 * s, aw * 1.2, aw * 1.2, .02, spec['shirt'])
-            b.sphere(0, 0, -.38 * s, .045 * s, spec['skin'], seg=6, rings=3)
-            if sx == 1 and 'lathi' in spec['extra']:
-                b.cyl(0, 0, -.9 * s, .1, .015 * s, 'lathi', seg=6)
-            if sx == 1 and 'briefcase' in spec['extra']:
-                b.box(-.03 * s, -.15 * s, -.6 * s, .03 * s, .15 * s, -.4 * s, 'woodD')
-            if sx == 1 and 'tiffin' in spec['extra']:
-                b.cyl(0, 0, -.62 * s, -.4 * s, .07 * s, 'steel', seg=8)
-        parts['arm' + side] = part('arm' + side, arm, (sx * .225 * s, 0, sh - .03 * s))
-    return root, parts
+        lx = sx * .068 * s * bw
+        def thigh(b):
+            r = .058 * s
+            if sp['long'] or 'kurta' in ex:
+                capsule(b, 0, 0, -(hip - knee), 0, r * .82, r, sp['pants'])
+            else:
+                capsule(b, 0, 0, -(hip - knee) * .45, 0, r * 1.06, r * 1.12, sp['pants'])
+                capsule(b, 0, 0, -(hip - knee), -(hip - knee) * .45, r * .78, r * .85, sp['skin'])
+        def shin(b):
+            r = .045 * s; L_ = knee - .055 * s
+            capsule(b, 0, 0, -L_, 0, r * .8, r, sp['pants'] if sp['long'] else sp['skin'])
+            if sp['long']:
+                b.cyl(0, 0, -L_ - .01 * s, -L_ + .05 * s, r * 1.02, sp['pants'], seg=12)
+            b.sphere(0, .035 * s, -L_ - .03 * s, .05 * s, sp['shoe'], sx=.85, sy=1.75, sz=.55, seg=12, rings=5)   # foot/shoe
+        th = part('thigh' + side, thigh, (lx, 0, hip), root)
+        part('shin' + side, shin, (0, 0, -(hip - knee)), th)
+    # --- arms: upper (pivot shoulder, child of body) -> fore (pivot elbow)
+    ua, fa = .27 * s, .25 * s
+    if kid: ua, fa = .23 * s, .21 * s
+    for side, sx in (('L', -1), ('R', 1)):
+        def upper(b):
+            r = .04 * s
+            sl = sp['sleeves']
+            if sl in ('long', 'rolled') or sp['shirt'] in ('kurtaW',):
+                capsule(b, 0, 0, -ua, 0, r * .9, r * 1.12, sp['shirt'])
+            else:
+                capsule(b, 0, 0, -ua, 0, r * .85, r * .95, sp['skin'])
+                b.cyl(0, 0, -ua * .5, .02 * s, r * 1.3, sp['shirt'], seg=12, r2=r * 1.35)                     # short sleeve
+            if 'nehru' in ex: pass
+        def fore(b, sx=sx):
+            r = .034 * s
+            sl = sp['sleeves']
+            fm = sp['shirt'] if sl == 'long' else sp['skin']
+            capsule(b, 0, 0, -fa, 0, r * .82, r, fm)
+            if sl == 'rolled':
+                b.cyl(0, 0, -.06 * s, .015 * s, r * 1.3, sp['shirt'], seg=12)
+            b.sphere(0, .01 * s, -fa - .03 * s, .038 * s, sp['skin'], sx=.75, sy=1.0, sz=1.2, seg=10, rings=5)  # hand
+            if sx == 1 and 'lathi' in ex:
+                b.cyl(0, .02 * s, -fa - .55 * s, -fa + .35 * s, .013 * s, 'lathi', seg=6)
+            if sx == 1 and 'briefcase' in ex:
+                b.box(-.03 * s, -.13 * s, -fa - .24 * s, .03 * s, .13 * s, -fa - .05 * s, 'woodD')
+            if sx == 1 and 'tiffin' in ex:
+                for k in range(3):
+                    b.cyl(0, .0, -fa - .26 * s + k * .07 * s, -fa - .2 * s + k * .07 * s, .06 * s, 'steel', seg=12)
+        up = part('upper' + side, upper, (sx * .155 * s * bw, 0, sh - hip - .045 * s), P['body'])
+        part('fore' + side, fore, (0, 0, -ua), up)
+    return root, P
+
+
+def pose_char(P, kind, k, base_h):
+    """kind: idle | walk | carry | carryidle ; k: frame index 0..5"""
+    ph = 2 * math.pi * k / 6
+    walk = kind in ('walk', 'carry')
+    def leg(side, phi):
+        th = -26 * math.sin(phi) if walk else (2 if side == 'L' else -2)
+        kn = 5 + 34 * max(0, math.cos(phi)) if walk else 3
+        P['thigh' + side].rotation_euler = (0, math.radians(th), 0)
+        P['shin' + side].rotation_euler = (0, math.radians(kn), 0)
+    leg('L', ph); leg('R', ph + math.pi)
+    P['body'].location.z = base_h + (.014 * math.cos(2 * ph) if walk else 0)
+    P['body'].rotation_euler = (0, math.radians(-4 if walk else 0), math.radians(5 * math.sin(ph) if walk else 0))
+    if kind in ('carry', 'carryidle'):
+        for sd in 'LR':
+            P['upper' + sd].rotation_euler = (math.radians(-12 if sd == 'L' else 12), math.radians(-158), 0)
+            P['fore' + sd].rotation_euler = (0, math.radians(-30), 0)
+    else:
+        for sd, sg in (('L', 1), ('R', -1)):
+            a = sg * 24 * math.sin(ph) if walk else 0
+            P['upper' + sd].rotation_euler = (math.radians(sg * -6), math.radians(a), 0)
+            P['fore' + sd].rotation_euler = (0, math.radians(-14 - (12 * max(0, -a / 24) if walk else 0)), 0)
+
+
+def portrait(c, name, out):
+    """Close-up 3/4 bust for dialogue cards."""
+    s = bpy.context.scene
+    body = [o for o in c.all_objects if o.name.endswith('_body')][0]
+    bpy.context.view_layer.update()
+    head = body.matrix_world @ Vector((0, 0, 0))
+    hz = max((body.matrix_world @ Vector(v.co)).z for v in body.data.vertices) - .16 * CHARS[name]['h'] / 1.3
+    tgt = Vector((head.x, head.y, hz - .05))
+    cam = bpy.data.objects.new('PCam', bpy.data.cameras.new('PCam')); cam.data.lens = 85
+    s.collection.objects.link(cam)
+    d = CHARS[name]['h'] / 1.3
+    cam.location = tgt + Vector((1.6, .75, .12)) * d
+    cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    key = bpy.data.objects.new('PKey', bpy.data.lights.new('PKey', 'AREA')); key.data.energy = 60 * d; key.data.size = 1.2; key.data.color = (1, .9, .78)
+    key.location = tgt + Vector((1.0, -.6, .9)) * d; key.rotation_euler = (tgt - key.location).to_track_quat('-Z', 'Y').to_euler()
+    s.collection.objects.link(key)
+    old = s.camera; s.camera = cam
+    for o in s.objects:
+        if o.type == 'MESH': o.hide_render = o not in list(c.all_objects)
+    s.render.resolution_x = s.render.resolution_y = 420
+    s.cycles.samples = 64
+    s.render.filepath = os.path.join(out, f'portrait_{name}.png')
+    bpy.ops.render.render(write_still=True)
+    s.camera = old
+    bpy.data.objects.remove(cam); bpy.data.objects.remove(key)
+    manifest[f'portrait_{name}'] = dict(w=420, h=420, ax=210, ay=210, portrait=True)
 
 
 def build_chars():
@@ -985,27 +1215,25 @@ def build_chars():
         if not want('c_' + name):
             continue
         c = new_coll('c_' + name)
-        root, parts = make_char(name, spec, c)
-        poses = POSES if name in ('arjun', 'kabir') else {k: v for k, v in POSES.items() if not k.startswith('c')}
-        for dn, (fx, fy) in DIRS.items():
+        root, P = make_char(name, spec, c)
+        base_h = P['body'].location.z
+        kinds = [('idle', 1, 'idle'), ('walk', 6, 'w')]
+        if name in ('arjun', 'kabir'):
+            kinds += [('carry', 6, 'c'), ('carryidle', 1, 'ci')]
+        root.rotation_euler = (0, 0, math.atan2(1, 1) * 0 + math.pi * .12)
+        pose_char(P, 'idle', 0, base_h)
+        portrait(c, name, SPR)
+        for d in range(NDIR):
+            a = d * math.pi / 4
+            fx, fy = math.cos(a), math.sin(a)
             root.rotation_euler = (0, 0, math.atan2(fx, fy))
-            for pn, (l, a, carry) in poses.items():
-                # legs swing about game-x axis == blender Y axis
-                parts['legL'].rotation_euler = (0, math.radians(l), 0)
-                parts['legR'].rotation_euler = (0, math.radians(-l), 0)
-                if carry:
-                    parts['armL'].rotation_euler = (0, math.radians(-165), 0)
-                    parts['armR'].rotation_euler = (0, math.radians(-165), 0)
-                else:
-                    parts['armL'].rotation_euler = (0, math.radians(a * .8), 0)
-                    parts['armR'].rotation_euler = (0, math.radians(-a * .8), 0)
-                bpy.context.view_layer.update()
-                nm = f'c_{name}_{dn}_{pn}'
-                finish(c, nm, glb=(dn == 'py' and pn == 'idle'), samples=20,
-                       fixed_box=((-.45, -.45, 0), (.45, .45, 1.95)), catcher_box=((-.4, -.4), (.4, .4)), pad=.05)
-        for p in parts.values():
-            p.rotation_euler = (0, 0, 0)
-        root.rotation_euler = (0, 0, 0)
+            for kind, n, tag in kinds:
+                for k in range(n):
+                    pose_char(P, kind, k, base_h)
+                    bpy.context.view_layer.update()
+                    nm = f'c_{name}_{d}_{tag}' + (str(k) if n > 1 else '')
+                    finish(c, nm, glb=(d == 2 and kind == 'idle'), samples=28,
+                           fixed_box=((-.5, -.5, 0), (.5, .5, 1.85)), catcher_box=((-.42, -.42), (.42, .42)), pad=.04)
 
 
 # ================================================================== CARRY ITEMS

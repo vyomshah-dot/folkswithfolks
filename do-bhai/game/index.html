@@ -5,13 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Do Bhai — The Invisible City</title>
 <style>
-  html,body{margin:0;height:100%;background:#120d0a;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
-  canvas{display:block;width:100vw;height:100vh}
+  @font-face{ font-family:'Fraunces'; src:url('fonts/Fraunces.ttf') format('truetype'); font-weight:100 900; font-display:block; }
+  @font-face{ font-family:'Hanken'; src:url('fonts/Hanken.ttf') format('truetype'); font-weight:100 900; font-display:block; }
+  html,body{margin:0;height:100%;background:#0d0a08;overflow:hidden;cursor:default}
+  canvas{display:block;width:100vw;height:100vh;filter:saturate(1.1) contrast(1.05)}
+  /* preload fonts so canvas can use them on frame 1 */
+  .fp{position:absolute;left:-999px;font-family:'Fraunces'} .fp2{position:absolute;left:-999px;font-family:'Hanken'}
 </style>
 <script src="assets/manifest.js"></script>
 </head>
 <body>
+<span class="fp">.</span><span class="fp2">.</span>
 <canvas id="c"></canvas>
+<script src="audio.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
