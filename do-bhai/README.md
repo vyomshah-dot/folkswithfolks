@@ -13,6 +13,7 @@ An isometric co-op story game. Two orphaned brothers on the streets of Mumbai le
 | [`GDD.md`](GDD.md) | Systems, missions, jobs, controls |
 | [`PRODUCTION_PLAN.md`](PRODUCTION_PLAN.md) | Asset pipeline and laptop toolchain |
 | [`tools/sync-windows.ps1`](tools/sync-windows.ps1) | Clone or sync this project into `D:\Games\Do Bhai` |
+| [`android/`](android) | Android app project (WebView shell). `./build-apk.sh` builds the APK |
 | [`tools/build-windows.sh`](tools/build-windows.sh) | Builds the shareable `DoBhai-Windows.zip` with `Do Bhai.exe` |
 | [`tools/rebuild-assets.bat`](tools/rebuild-assets.bat) | Re-render all sprites with your local Blender |
 
@@ -20,6 +21,12 @@ An isometric co-op story game. Two orphaned brothers on the streets of Mumbai le
 - **2 / Enter:** local co-op. P1 Arjun uses **WASD + E**, and P2 Kabir uses **Arrows + `/`**.
 - **1: Single Player.** You play Arjun and Kabir is an AI partner with pathfinding. He follows you, helps lift trunks, stays close at night and when police are chasing, cuts off the thief in *Chor!*, takes a separate tiffin route, runs the guard distraction in the heist and races you to the train. **Q** swaps which brother you play, **F** tells him to wait or follow, and **G** sends him off to collect and sell bottles on his own. He also buys himself food when he's hungry.
 - **C:** continue a saved game (it saves every night). The mouse wheel zooms.
+
+## Mobile (v0.4)
+- **Android app:** `android/build-apk.sh` builds `app-release.apk`, a full-screen landscape app that runs the whole game offline. The Android back button opens the pause menu.
+- **Installable web app (PWA):** host the `game/` folder on any HTTPS site, open it on a phone, and choose *Add to Home Screen*. It works offline after the first load (the service worker precaches every asset). This works on iPhone and Android.
+- **Touch controls:** a floating joystick (left thumb), ACT and RUN buttons (with a stamina ring), and SWAP / WAIT / WORK for the AI brother. There's also a pause button, a RETRY button after a failed mission, pinch-to-zoom, tap to advance dialogue and tap menus. Portrait mode shows a "rotate your phone" screen.
+- **Phone-ready rendering:** the HUD auto-scales for small screens, the minimap moves above the buttons, and the floor canvas uses lighter memory to stay inside iOS canvas limits. Single player is the default on touch, and co-op appears when two gamepads are connected.
 
 ## What's new in v0.3 (the AAA pass)
 - **Art v2:** every model has weathering, edge bevels and contact shadows, with cinematic colour management. Facades are dressed with chajjas, grills, AC units, pipes, plants, curtains and laundry. There are new street props (film hoardings, scooters, gas cylinders, plastic chairs, crates).

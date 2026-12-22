@@ -1,0 +1,15 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'in.folkswithfolks.dobhai'
+    compileSdk 34
+    defaultConfig {
+        applicationId "in.folkswithfolks.dobhai"
+        minSdk 24
+        targetSdk 34
+        versionCode 4
+        versionName "0.4"
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
+    sourceSets { main { assets.srcDirs = ['../build/web'] } }
+    aaptOptions { noCompress 'png', 'ttf' }
+}

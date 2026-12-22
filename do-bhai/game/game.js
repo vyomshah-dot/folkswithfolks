@@ -6,8 +6,12 @@
    ===================================================================== */
 'use strict';
 const cv = document.getElementById('c'), cx = cv.getContext('2d');
-let VW, VH, DPR;
-function resize(){ DPR = Math.min(2, devicePixelRatio||1); VW = innerWidth; VH = innerHeight; cv.width = VW*DPR; cv.height = VH*DPR; }
+const IS_TOUCH = (window.matchMedia && matchMedia('(pointer:coarse)').matches) || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+let VW, VH, DPR, RVW, RVH, UIS = 1, uiS = 1;
+function resize(){ DPR = Math.min(IS_TOUCH ? 1.75 : 2, devicePixelRatio||1); RVW = VW = innerWidth; RVH = VH = innerHeight; cv.width = VW*DPR; cv.height = VH*DPR;
+  UIS = Math.max(.68, Math.min(1, RVW/1280, RVH/720)); }
+function uiOn(){ uiS = UIS; VW = RVW/UIS; VH = RVH/UIS; }
+function uiOff(){ uiS = 1; VW = RVW; VH = RVH; }
 addEventListener('resize', resize); resize();
 
 /* ------------------------------------------------------------ ASSETS */
@@ -732,6 +736,7 @@ function pollPads(){
     for(const k in map){ if(map[k] && !padPrev[i][k]) pressed[k] = true; keys[k] = map[k]; padPrev[i][k] = map[k]; }
     if(map['PadA'+i]) AUD.init();
   }
+  if(window.TOUCHV && (TOUCHV.x || TOUCHV.y)) PADV[0] = { x:TOUCHV.x, y:TOUCHV.y };
 }
 
 /* ------------------------------------------------------------ WORLD DRESSING (extra props) */
@@ -830,7 +835,7 @@ function drawPigeons(flying){
 }
 
 /* ------------------------------------------------------------ FLOOR (2x canvas) */
-let floorCv = null; const FOX = H*32+40, FOY = 60, FS = 2;
+let floorCv = null; const FOX = H*32+40, FOY = 60, FS = IS_TOUCH ? 1 : 2;
 function buildFloor(){
   floorCv = document.createElement('canvas'); floorCv.width = ((W+H)*32+80)*FS; floorCv.height = ((W+H)*16+140)*FS;
   const f = floorCv.getContext('2d'); f.scale(FS,FS);
@@ -851,10 +856,10 @@ function buildFloor(){
 
 /* ------------------------------------------------------------ CAMERA */
 let camX = 0, camY = 0, Z = 1.35, camSnap = true; const camWorld = { x:30, y:20 };
-const toScreen = (wx,wy) => [ VW/2 + (wx-camX)*Z, VH/2 + (wy-camY)*Z ];
+const toScreen = (wx,wy) => [ (RVW/2 + (wx-camX)*Z)/uiS, (RVH/2 + (wy-camY)*Z)/uiS ];
 let shX = 0, shY = 0;
 function setWorld(){ cx.setTransform(DPR*Z,0,0,DPR*Z, DPR*(VW/2 - camX*Z + shX), DPR*(VH/2 - camY*Z + shY)); }
-function setScreen(){ cx.setTransform(DPR,0,0,DPR,0,0); }
+function setScreen(){ cx.setTransform(DPR*uiS,0,0,DPR*uiS,0,0); }
 function updateCamera(t){
   let tx, ty, zt;
   if(G.scene === 'title'){
@@ -1072,7 +1077,7 @@ function worldUI(t, onScreen){
     if(b.hidden && G.heat > 0) txt('hidden in the crowd', sx, sy+6, 10, '#9fd8ff', 'center', 700, FU, 'rgba(0,0,0,.7)');
     if(b.stam < 99){ const [fx2,fy2] = iso(b.x,b.y,0); cx.strokeStyle = 'rgba(0,0,0,.45)'; cx.lineWidth = 3; cx.beginPath(); cx.arc(fx2+18, fy2-24, 7, 0, 7); cx.stroke();
       cx.strokeStyle = b.stam < 25 ? '#ff6a4a' : '#f6ead2'; cx.beginPath(); cx.arc(fx2+18, fy2-24, 7, -Math.PI/2, -Math.PI/2 + Math.PI*2*b.stam/100); cx.stroke(); }
-    if(b.prompts && b.prompts[0] && ctrl && !G.card){ const l = b.prompts[0].label.replace(/^\[E\] /,''); const key = b.id===0 || G.mode==='solo' ? 'E' : '/';
+    if(b.prompts && b.prompts[0] && ctrl && !G.card){ const l = b.prompts[0].label.replace(/^\[E\] /,''); const key = IS_TOUCH ? '●' : (b.id===0 || G.mode==='solo' ? 'E' : '/');
       cx.font = `700 12px ${FU}`; const w = cx.measureText(l).width + 40; const y0 = sy-48;
       cx.fillStyle = b.prompts[0].mission ? 'rgba(120,70,0,.92)' : 'rgba(14,10,8,.85)'; rr(sx-w/2, y0, w, 24, 12); cx.fill();
       cx.fillStyle = '#f6ead2'; rr(sx-w/2+4, y0+4, 16, 16, 4); cx.fill(); txt(key, sx-w/2+12, y0+16.5, 11, '#1a120c', 'center', 900, FU);
@@ -1103,7 +1108,7 @@ function drawPortraitCircle(who, x, y, r, ring){
   cx.strokeStyle = ring; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(x,y,r,0,7); cx.stroke();
 }
 function drawMinimap(t){
-  if(!miniCv) buildMini(); const R = 88, cxm = VW-R-22, cym = VH-R-22, s2 = 4, k = 1.5;
+  if(!miniCv) buildMini(); const R = IS_TOUCH ? 66 : 88, cxm = VW-R-22, cym = IS_TOUCH ? 150+R : VH-R-22, s2 = 4, k = IS_TOUCH ? 1.15 : 1.5;
   const mx = (bros[0].x+bros[1].x)/2, my = (bros[0].y+bros[1].y)/2;
   const mp = (x,y) => [ cxm + ((x-y) - (mx-my))*s2/2*k, cym + ((x+y) - (mx+my))*s2/4*k ];
   cx.save(); cx.beginPath(); cx.arc(cxm,cym,R,0,7); cx.fillStyle = 'rgba(10,8,6,.88)'; cx.fill(); cx.clip();
@@ -1182,7 +1187,7 @@ function drawHUD(t){
     if(tt.who) txt(tt.who.toUpperCase(), gx, y, 12, '#ffc83a', 'left', 800);
     cx.save(); cx.beginPath(); cx.rect(gx+ww, y-20, tw, 30); cx.clip(); txt(tt.text, gx+ww, y, 15, '#f6ead2', 'left', 500); cx.restore(); cx.globalAlpha = 1; y -= 32; }
   const help = G.mode==='coop' ? 'P1  WASD · E · Shift sprint      P2  Arrows · / · RShift      Esc  menu' : 'WASD · E · Shift sprint · Q swap · F wait · G work · Esc menu';
-  txt(help, 18, VH-14, 11, 'rgba(255,240,210,.45)', 'left', 600);
+  if(!IS_TOUCH) txt(help, 18, VH-14, 11, 'rgba(255,240,210,.45)', 'left', 600);
 }
 
 /* ------------------------------------------------------------ DIALOGUE (cinematic) */
@@ -1206,7 +1211,7 @@ function drawDialogue(){
   lines.forEach((l,i) => { const rem = shown - n; n += l.length + 1; if(rem <= 0) return; txt(l.slice(0, rem), x+300, y+82+i*26, 18, '#f6ead2', 'left', 500); });
   cx.restore();
   if(shown >= c.text.length){ const a = .5 + .5*Math.sin(performance.now()/180); txt('▸', x+w-30, y+hgt-20, 20, `rgba(255,200,58,${a})`, 'center', 900); }
-  txt(`${G.cards.length ? G.cards.length + ' more  ·  ' : ''}Enter / E`, x+w-50, y+hgt-20, 11, 'rgba(246,234,210,.45)', 'right', 600);
+  txt(`${G.cards.length ? G.cards.length + ' more  ·  ' : ''}${IS_TOUCH ? 'Tap' : 'Enter / E'}`, x+w-50, y+hgt-20, 11, 'rgba(246,234,210,.45)', 'right', 600);
 }
 
 /* ------------------------------------------------------------ BANNERS */
@@ -1223,7 +1228,7 @@ function drawBanner(){
   else if(B_.kind === 'day'){ txt(B_.title, 0, 10, 84, '#fff3da', 'center', 600, FD); spaced((B_.sub||'').toUpperCase(), 0, 50, 13, '#ffc83a', 8, 700); }
   else { cx.shadowColor = col; cx.shadowBlur = 24; spaced(B_.title, 0, 6, 56, col, 6, 800, FD); cx.shadowBlur = 0;
     if(B_.sub) txt(B_.sub, 0, 44, 18, '#f6ead2', 'center', 600);
-    if(B_.kind==='fail' && G.retryDef) spaced('R / Y  —  RETRY', 0, 76, 12, 'rgba(246,234,210,.8)', 4, 800); }
+    if(B_.kind==='fail' && G.retryDef) spaced(IS_TOUCH ? 'TAP RETRY' : 'R / Y  —  RETRY', 0, 76, 12, 'rgba(246,234,210,.8)', 4, 800); }
   cx.restore();
 }
 
@@ -1231,7 +1236,7 @@ function drawBanner(){
 function menuItems(id){
   const hasSave = !!localStorage.getItem('dobhai_save');
   if(id === 'main') return [ ...(hasSave ? [['Continue', () => begin(JSON.parse(localStorage.getItem('dobhai_save')).G.mode||'solo', true)]] : []),
-    ['New Game · Single Player', () => begin('solo')], ['New Game · Co-op (2 players)', () => begin('coop')], ['Settings', () => openMenu('settings')], ['Controls', () => openMenu('controls')],
+    ['New Game · Single Player', () => begin('solo')], ...(!IS_TOUCH || (navigator.getGamepads && [...navigator.getGamepads()].filter(Boolean).length >= 2) ? [['New Game · Co-op (2 players)', () => begin('coop')]] : []), ['Settings', () => openMenu('settings')], ['Controls', () => openMenu('controls')],
     ...(window.process || /Electron/.test(navigator.userAgent) ? [['Quit', () => window.close()]] : []) ];
   if(id === 'pause') return [ ['Resume', () => { G.menu = null; }], ['Settings', () => openMenu('settings')], ['Controls', () => openMenu('controls')], ['Save & Quit to Title', () => { save(); G.menu = null; G.scene = 'title'; openMenu('main'); camSnap = true; }] ];
   if(id === 'settings') return [ [`Music   ◂ ${Math.round(S.music*100)}% ▸`, null, d => { S.music = clamp(S.music + d*.1, 0, 1); saveSettings(); }],
@@ -1268,7 +1273,7 @@ function drawMenu(t){
   const m = G.menu; if(!m) return; setScreen();
   const title = m.id === 'main';
   if(!title){ cx.fillStyle = 'rgba(6,4,2,.6)'; cx.fillRect(0,0,VW,VH); }
-  const x0 = title ? Math.max(60, VW*.07) : VW/2 - 220, y0 = title ? VH*.52 : VH*.32;
+  const x0 = title ? Math.max(60, VW*.07) : VW/2 - 220, y0 = title ? Math.max(VH*.52, (VH < 640 ? VH*.1 + Math.min(132, VW/9, VH*.2)*.82 + 80 : 0)) : VH*.32;
   if(!title){ glass(x0-40, y0-80, 520, (menuItems(m.id).length)*52 + 120 + (m.id==='controls'?300:0), 22, .85);
     txt({ pause:'Paused', settings:'Settings', controls:'Controls', shop:'Upgrades' }[m.id] || '', x0, y0-30, 34, '#ffc83a', 'left', 700, FD);
     if(m.id==='shop'){ const u = UPGRADES[m.sel]; txt(`Dabba: ₹${G.savings}`, x0+440, y0-30, 16, '#a6f28a', 'right', 800); if(u) txt(u.desc, x0, y0 + 20 + UPGRADES.length*48 + 44, 14, 'rgba(246,234,210,.7)', 'left', 500); } }
@@ -1278,7 +1283,8 @@ function drawMenu(t){
     rows.forEach((r,i) => { txt(r[0], x0, y0+20+i*30, 14, 'rgba(246,234,210,.65)', 'left', 600); txt(r[1], x0+200, y0+20+i*30, 14, '#fff3da', 'left', 700); });
   }
   const items = menuItems(m.id), oy = m.id==='controls' ? y0 + 300 : y0;
-  items.forEach((it,i) => { const sel = i === m.sel, y = oy + 20 + i*48;
+  G.menuRects = [];
+  items.forEach((it,i) => { const sel = i === m.sel, y = oy + 20 + i*48; G.menuRects.push({ x:(x0-20)*uiS, y:(y-28)*uiS, w:440*uiS, h:44*uiS, i });
     if(sel){ const g = cx.createLinearGradient(x0-20,0,x0+420,0); g.addColorStop(0,'rgba(255,200,58,.28)'); g.addColorStop(1,'rgba(255,200,58,0)'); cx.fillStyle = g; cx.fillRect(x0-20, y-28, 440, 40); cx.fillStyle = '#ffc83a'; cx.fillRect(x0-20, y-28, 3, 40); }
     txt(it[0], x0 + (sel ? 6 : 0), y, title ? 24 : 21, sel ? '#fff3da' : 'rgba(246,234,210,.62)', 'left', sel ? 700 : 500, FD); });
 }
@@ -1287,14 +1293,15 @@ function drawTitle(t){
   const g = cx.createLinearGradient(0,0,VW*.62,0); g.addColorStop(0,'rgba(10,6,3,.86)'); g.addColorStop(.6,'rgba(10,6,3,.45)'); g.addColorStop(1,'rgba(10,6,3,0)'); cx.fillStyle = g; cx.fillRect(0,0,VW,VH);
   const x0 = Math.max(60, VW*.07);
   if(!ready()){ txt(`Loading the city… ${Math.floor(loaded/Math.max(1,total)*100)}%`, x0, VH*.6, 18, '#fff3da', 'left', 600); return; }
-  spaced('A FOLK WITH FOLKS GAME', x0, VH*.17, 12, '#ffc83a', 6, 800, FU, 'left');
-  txt('Do Bhai', x0-4, VH*.17 + 104, Math.min(132, VW/9), '#fff3da', 'left', 800, FD);
-  spaced('THE INVISIBLE CITY', x0+4, VH*.17 + 150, 18, 'rgba(255,224,168,.92)', 9, 700, FU, 'left');
-  txt('Nobody in this city sees two street kids. That is exactly why they can see everything.', x0+4, VH*.17 + 188, 16, 'rgba(246,234,210,.72)', 'left', 500, FD);
+  const short = VH < 640, top = short ? VH*.1 : VH*.17, L = Math.min(132, VW/9, VH*(short ? .2 : .19));
+  spaced('A FOLK WITH FOLKS GAME', x0, top, 12, '#ffc83a', 6, 800, FU, 'left');
+  txt('Do Bhai', x0-4, top + L*.82, L, '#fff3da', 'left', 800, FD);
+  spaced('THE INVISIBLE CITY', x0+4, top + L*.82 + 42, short ? 15 : 18, 'rgba(255,224,168,.92)', 9, 700, FU, 'left');
+  if(!short) txt('Nobody in this city sees two street kids. That is exactly why they can see everything.', x0+4, top + L*.82 + 80, 16, 'rgba(246,234,210,.72)', 'left', 500, FD);
   const pa = portraitImg('arjun'), pk = portraitImg('kabir');
   if(pa && pa.naturalWidth && VW > 1100){ const s2 = Math.min(VH*.55, 420); cx.save(); cx.globalAlpha = .96; cx.drawImage(pa, VW - s2*1.7, VH - s2 - 10, s2, s2); cx.drawImage(pk, VW - s2*1.02, VH - s2*.86 - 10, s2*.86, s2*.86); cx.restore(); }
   drawMenu(t);
-  txt('v0.3 · Gamepad supported', x0, VH-26, 11, 'rgba(246,234,210,.4)', 'left', 600);
+  txt(IS_TOUCH ? 'v0.4 · Tap to choose · Play in landscape' : 'v0.4 · Gamepad supported', x0, VH-26, 11, 'rgba(246,234,210,.4)', 'left', 600);
 }
 function drawVote(t){
   setScreen(); cx.fillStyle = 'rgba(5,3,2,.9)'; cx.fillRect(0,0,VW,VH); const v = G.vote;
@@ -1302,22 +1309,25 @@ function drawVote(t){
   txt('Marine Drive, dawn. Sawant waits. Each brother decides alone.', VW/2, VH*.16+44, 17, 'rgba(246,234,210,.8)', 'center', 500, FD);
   const box = (x, b, chosen, keysTxt) => { glass(x-190, VH*.3, 380, 360, 20, .9); const im = portraitImg(b.sp); if(im && im.naturalWidth) cx.drawImage(im, x-130, VH*.3+10, 260, 260);
     txt(b.name, x, VH*.3+296, 26, b.col, 'center', 700, FD); txt(chosen ? 'DECIDED' : keysTxt, x, VH*.3+334, 15, chosen ? '#a6f28a' : '#fff3da', 'center', 800); };
-  box(VW/2-220, bros[0], v.a, 'A = TAKE   ·   D = EXPOSE'); box(VW/2+220, bros[1], v.k, G.mode==='solo' ? 'decides by your bond' : '← = TAKE   ·   → = EXPOSE');
+  box(VW/2-220, bros[0], v.a, IS_TOUCH ? 'TAP: left TAKE · right EXPOSE' : 'A = TAKE   ·   D = EXPOSE'); box(VW/2+220, bros[1], v.k, G.mode==='solo' ? 'decides by your bond' : '← = TAKE   ·   → = EXPOSE');
 }
 
 /* ------------------------------------------------------------ FRAME */
 function render(t){
-  setScreen(); cx.fillStyle = '#0d0a08'; cx.fillRect(0,0,VW,VH);
-  if(!ready()){ drawTitle(t); return; }
+  uiOff(); setScreen(); cx.fillStyle = '#0d0a08'; cx.fillRect(0,0,VW,VH);
+  if(!ready()){ uiOn(); drawTitle(t); uiOff(); return; }
   const onScreen = renderWorld(t);
-  if(G.scene === 'title'){ weatherAndGrain(t); drawTitle(t); return; }
+  if(G.scene === 'title'){ weatherAndGrain(t); uiOn(); drawTitle(t); uiOff(); if(window.drawTouchUI) drawTouchUI(t); return; }
   worldUI(t, onScreen);
   weatherAndGrain(t);
+  uiOn();
   if(G.lb < .99) drawHUD(t);
   drawDialogue();
   drawBanner();
   if(G.scene === 'vote') drawVote(t);
   if(G.menu) drawMenu(t);
+  uiOff();
+  if(window.drawTouchUI) drawTouchUI(t);
 }
 let last = performance.now();
 function frame(now){ const dt = Math.min(.05, (now-last)/1000); last = now; update(dt); render(now/1000); requestAnimationFrame(frame); }
