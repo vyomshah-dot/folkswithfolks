@@ -87,13 +87,14 @@ const AUD = (() => {
   }
   function schedule(){
     if(!ctx) return;
-    const m = st.mode; const bpm = m==='chase' ? 132 : m==='night' ? 64 : m==='menu' ? 70 : 78;
+    const m = st.mode; const bpm = m==='chase' ? 132 : m==='radio1' ? 124 : m==='radio2' ? 74 : m==='aai' ? 58 : m==='night' ? 64 : m==='menu' ? 70 : 78;
     const stepDur = 60 / bpm / 2;
-    const droneTarget = m==='chase' ? .25 : m==='silent' ? 0 : .75;
+    const droneTarget = m==='chase' ? .25 : m==='radio1' || m==='radio2' ? 0 : m==='silent' ? 0 : .75;
     st.drone.gain.setTargetAtTime(droneTarget * .5, ctx.currentTime, .8);
     while(st.next < ctx.currentTime + .15){
       const t = st.next, s = st.step % 32, beat = s % 16;
       if(m === 'chase'){ dhol(t, s); if(s%2===0) tone(t, hz([0,0,3,0,5,3,0,-2][(s/2)%8]), .12, 'sawtooth', .045, musicBus, .003); }
+      else if(m==='radio1' || m==='radio2' || m==='aai') station(m, t, st.step, stepDur);
       else if(m !== 'silent'){
         const playTabla = m !== 'menu' || st.step > 64;
         if(playTabla && s % 2 === 0) bol(t, TEENTAAL[s/2], s === 0);
@@ -106,6 +107,18 @@ const AUD = (() => {
       st.next += stepDur; st.step++;
     }
   }
+
+  /* ---------------- radio stations + Aai's theme */
+  function kick(t,g=.5){ tone(t,120,.16,'sine',g,musicBus,.002,44); } function clap(t,g=.2){ noise(t,.09,'bandpass',1700,1.2,g,musicBus); } function hat(t,g=.07){ noise(t,.03,'highpass',7000,.7,g,musicBus); }
+  function pluck(t,semi,g=.09,d=.35,type='sawtooth'){ const lp = ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.setValueAtTime(3200,t); lp.frequency.exponentialRampToValueAtTime(500,t+d); lp.connect(musicBus); lp.connect(st.rev); tone(t,hz(semi),d,type,g,lp,.004); }
+  const HOOK = [0,3,5,7,5,3,5,null,7,10,12,10,7,5,3,null], LULL = [12,11,9,7,null,9,7,6,4,null,2,4,6,4,2,0];
+  function station(m,t,s,d){ const b = s%16;
+    if(m==='radio1'){ if(b%4===0) kick(t,.55); if(b%8===4) clap(t,.26); if(b%2===1) hat(t); if([3,6,11,14].includes(b)) dayan(t,.2,false); const n = HOOK[(st.step>>1)%16]; if(b%2===0 && n!==null) pluck(t,n+12,.075,.22); if(b%4===2) tone(t,hz([0,0,-4,-2][(st.step>>4)%4]-12),.18,'square',.07,musicBus); }
+    else if(m==='radio2'){ if(b===0||b===10) kick(t,.4); if(b===4||b===12) clap(t,.12); if(b%2===0) hat(t,.03); const ch = [[0,4,7,11],[-3,0,4,7],[-5,-1,2,6],[-7,-3,0,4]][(st.step>>4)%4]; if(b===0||b===7) ch.forEach((n,i) => pluck(t+i*.02,n+12,.04,1.1,'triangle')); if(b===3 && Math.random()<.6) flute(t,YAMAN[Math.floor(Math.random()*7)]+12,d*5,.06); }
+    else if(m==='aai'){ if(b%2===0){ const n = LULL[(st.step>>1)%16]; if(n!==null) flute(t,n,d*2.4,.1); } if(b===0) bayan(t,.16); } }
+  function engine(v,thr,kind){ if(!ctx) return; if(!st.eng){ if(!kind) return; const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter(), am = ctx.createOscillator(), ag = ctx.createGain(); o.type='sawtooth'; o2.type='square'; lp.type='lowpass'; am.type='square'; ag.gain.value = 0; g.gain.value = 0; o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(sfxBus); am.connect(ag); ag.connect(g.gain); [o,o2,am].forEach(q => q.start()); st.eng = { o,o2,g,lp,am,ag }; }
+    const E = st.eng, t = ctx.currentTime, on = !!kind, base = kind==='auto' ? 46 : kind==='scooter' ? 62 : 40, f = base*(1+v*2.1+thr*.18); E.o.frequency.setTargetAtTime(f,t,.06); E.o2.frequency.setTargetAtTime(f*.5,t,.06); E.lp.frequency.setTargetAtTime(260+v*900+thr*260,t,.08); E.am.frequency.setTargetAtTime(kind==='auto' ? 13+v*26 : 22+v*30,t,.08); const G_ = on ? .05+v*.05+thr*.02 : 0; E.g.gain.setTargetAtTime(G_,t,.08); E.ag.gain.setTargetAtTime(on ? G_*(kind==='auto'?.8:.3) : 0,t,.08); }
+  function sirenLoop(on){ if(!ctx || (!on && !st.sir)) return; if(!st.sir){ const o = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain(); o.type='triangle'; o.frequency.value = 760; l.frequency.value = .9; lg.gain.value = 260; l.connect(lg); lg.connect(o.frequency); g.gain.value = 0; o.connect(g); g.connect(sfxBus); o.start(); l.start(); st.sir = g; } st.sir.gain.setTargetAtTime(on ? .055 : 0, ctx.currentTime, .3); }
 
   /* ---------------- ambience */
   function loopNoise(type, freq, q){ const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q; const g = ctx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(ambBus); s.start(); return { g, f }; }
@@ -129,6 +142,11 @@ const AUD = (() => {
 
   /* ---------------- sfx */
   const SFX = {
+    horn(){ const t = ctx.currentTime; [523,659].forEach(f => tone(t,f,.22,'square',.05,null,.008)); },
+    hornLow(){ const t = ctx.currentTime; [330,415].forEach(f => tone(t,f,.3,'sawtooth',.06,null,.01)); },
+    dice(){ const t = ctx.currentTime; for(let i=0;i<9;i++) noise(t+i*.07+i*i*.004,.03,'bandpass',1500+Math.random()*1600,3,.2); },
+    hum(){ const t = ctx.currentTime; [12,11,9,7].forEach((n,i) => tone(t+i*.42,hz(n),.4,'sine',.09,null,.06)); },
+    sun(){ const t = ctx.currentTime; [12,16,18,23].forEach((n,i) => tone(t+i*.11,hz(n+12),.7,'sine',.07,null,.01)); },
     coin(){ const t = ctx.currentTime; tone(t, 1318, .08, 'triangle', .16); tone(t+.07, 1975, .18, 'triangle', .14); tone(t+.07, 3950, .1, 'sine', .03); },
     spend(){ const t = ctx.currentTime; tone(t, 880, .07, 'triangle', .1); tone(t+.06, 660, .12, 'triangle', .09); },
     pickup(){ const t = ctx.currentTime; tone(t, 660, .06, 'sine', .1, null, .002, 990); },
@@ -146,7 +164,7 @@ const AUD = (() => {
     six(){ const t = ctx.currentTime; noise(t, .06, 'bandpass', 2500, 2, .3); for(let i=0;i<10;i++) noise(t+.1+i*.05, .3, 'bandpass', 600+Math.random()*900, 1, .05, null, Math.random()-.5); },
   };
   return {
-    init, get ready(){ return started; },
+    init, get ready(){ return started; }, engine(v,t,k){ try{ engine(v,t,k); }catch(e){} }, sirenLoop(on){ try{ sirenLoop(on); }catch(e){} },
     sfx(n){ if(ctx && SFX[n]) try{ SFX[n](); }catch(e){} },
     mode(m){ if(st.mode !== m){ st.mode = m; } },
     ambience(s, dt){ try{ ambience(s, dt); }catch(e){} },

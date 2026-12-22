@@ -156,3 +156,19 @@ Boot polish (timing bar, team bonus), coolie bags (heavy trunks need both brothe
 
 ### World
 56×48 tiles, 4 signalled junctions (cars queue at reds), 34 pedestrians, 4 police patrols, Pakya at night, trains every ~60–80 in-game minutes, monsoon rain after Act 2, a save every night (localStorage).
+
+---
+
+## v0.6 update: the open city
+**Design rule: nobody dies.** The usual city-sandbox verbs (steal, ram, flee) are rebuilt around being two children: people dive clear, a cop's grip is a dialogue, and being unseen is the power.
+
+| System | Numbers (tuning lives in `game/city.js`) |
+|---|---|
+| Rides | scooter 8.6 / auto 7.0 / taxi 9.2 tiles/s top speed; footpath ×0.86, sand and dirt ×0.66, rain cuts grip to 55% |
+| Fares | base ₹10 + 0.85 per tile; comfort scales 45–100%; on-time tip up to 35%; streak +12% each, max 5 |
+| Heat | 0–5 stars; jeeps from 3 (max 3 of them); a star fades after 9 s unseen |
+| Checks | d20 + stat (2–12) + (bond − 50)/15; nat 20 always wins, nat 1 always fails; advantage within 4 tiles of your brother |
+| Aai stealth | seen at 6.2 tiles in lamplight, 2.7 in shadow, ×1.5 if running; hum lures within 9 tiles, 7 s cooldown |
+| Flood | 125 s, 46 manholes, 4 falls, avenues push 0.75 tiles/s |
+
+Known gaps: numbers are simulation-tested, not playtested; rival AI rubber-bands; the 3D view needs a frame-rate check on real low-end GPUs (it lowers its own quality when slow).

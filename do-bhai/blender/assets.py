@@ -870,7 +870,10 @@ def build_props():
 DIRS = {'px': (1, 0), 'py': (0, 1), 'nx': (-1, 0), 'ny': (0, -1)}
 
 
-def build_vehicles():
+VEH_FN = {}
+
+
+def build_vehicles(render=True):
     def veh(name, fn, L, Wd, Hh, dirs=DIRS, night=False):
         for dn, (fx, fy) in dirs.items():
             nm = f'{name}_{dn}'
@@ -904,7 +907,8 @@ def build_vehicles():
         b.box(L / 2, -.3, .3, L / 2 + .02, -.18, .4, 'headl'); b.box(L / 2, .18, .3, L / 2 + .02, .3, .4, 'headl')
         b.box(L / 2, -W / 2, .14, L / 2 + .05, W / 2, .2, 'chrome'); b.box(-L / 2 - .05, -W / 2, .14, -L / 2, W / 2, .2, 'chrome')
         b.box(-.3, -.3, .84, .3, .3, .86, 'rail_iron')  # carrier
-    veh('v_taxi', taxi, 1.8, .8, .96)
+    VEH_FN.update(veh=veh, v_taxi=taxi)
+    if render: veh('v_taxi', taxi, 1.8, .8, .96)
 
     def auto(b, c):
         b.box(-.55, -.32, .12, .4, .32, .42, 'autoG')
@@ -918,6 +922,8 @@ def build_vehicles():
             b.cyl(-.4, .12, y - .04, y + .04, .12, 'tyre', axis='y', seg=10)
         b.box(.62, -.05, .35, .64, .05, .45, 'headl')
         b.box(-.56, -.25, .5, -.55, .25, .65, 'signBlk')
+    VEH_FN['v_auto'] = auto
+    if not render: return
     veh('v_auto', auto, 1.2, .7, 1.05)
 
     def bus(b, c):
@@ -991,6 +997,7 @@ CHARS = {
   'boss':     dict(h=1.36, skin='skinM', shirt='kurtaW', pants='kurtaW', shoe='shoeB', hair='grey', sleeves='long', long=True, extra=['kurta', 'nehru', 'chain', 'belly', 'glasses', 'mustacheG']),
 }
 NDIR = 8
+SIT_ONLY = os.environ.get('SIT_ONLY') == '1'
 
 
 def capsule(b, x, y, z0, z1, r0, r1, m, seg=12):
@@ -1104,6 +1111,10 @@ def make_char(name, sp, c):
             b.sphere(0, H * .25, hz + H * .7, H * .7, hm, sx=1.2, sy=.8, sz=.4, seg=10, rings=5)
         if 'mustache' in ex or 'mustacheG' in ex:
             b.sphere(0, H * .9, hz - H * .33, H * .3, 'hairG' if 'mustacheG' in ex else 'hairB', sx=1.6, sy=.45, sz=.35, seg=10, rings=4)
+        if 'beard' in ex:
+            b.sphere(0, H * .5, hz - H * .55, H * .55, 'beardG', sx=1.1, sy=.85, sz=.75, seg=12, rings=6)
+        if 'scarf' in ex:
+            b.cyl(0, 0, tl - .05 * s, tl + .03 * s, .085 * s, 'scarf', seg=14, r2=.07 * s); b.box(-.09 * s, .085 * s, tl - .26 * s, -.03 * s, .105 * s, tl - .02 * s, 'scarf')
         if 'bindi' in ex:
             b.sphere(0, H * .98, hz + H * .3, H * .07, 'bindi', sy=.4, seg=6, rings=3)
         if 'shades' in ex:
@@ -1188,7 +1199,11 @@ def pose_char(P, kind, k, base_h):
     leg('L', ph); leg('R', ph + math.pi)
     P['body'].location.z = base_h + (.014 * math.cos(2 * ph) if walk else 0)
     P['body'].rotation_euler = (0, math.radians(-4 if walk else 0), math.radians(5 * math.sin(ph) if walk else 0))
-    if kind in ('carry', 'carryidle'):
+    if kind == 'sit':
+        for sd, sg in (('L', 1), ('R', -1)):
+            P['thigh' + sd].rotation_euler = (math.radians(sg * 8), math.radians(-78), 0); P['shin' + sd].rotation_euler = (0, math.radians(70), 0)
+            P['upper' + sd].rotation_euler = (math.radians(sg * 8), math.radians(-42), 0); P['fore' + sd].rotation_euler = (0, math.radians(-28), 0)
+    elif kind in ('carry', 'carryidle'):
         for sd in 'LR':
             P['upper' + sd].rotation_euler = (math.radians(-12 if sd == 'L' else 12), math.radians(-158), 0)
             P['fore' + sd].rotation_euler = (0, math.radians(-30), 0)
@@ -1236,10 +1251,11 @@ def build_chars():
         base_h = P['body'].location.z
         kinds = [('idle', 1, 'idle'), ('walk', 6, 'w')]
         if name in ('arjun', 'kabir'):
-            kinds += [('carry', 6, 'c'), ('carryidle', 1, 'ci')]
+            kinds += [('carry', 6, 'c'), ('carryidle', 1, 'ci'), ('sit', 1, 'sit')]
+        if SIT_ONLY and name in ('arjun', 'kabir'): kinds = [('sit', 1, 'sit')]
         root.rotation_euler = (0, 0, math.atan2(1, 1) * 0 + math.pi * .12)
         pose_char(P, 'idle', 0, base_h)
-        if not EXPORT_ONLY: portrait(c, name, SPR)
+        if not EXPORT_ONLY and not SIT_ONLY: portrait(c, name, SPR)
         for d in range(NDIR):
             a = d * math.pi / 4
             fx, fy = math.cos(a), math.sin(a)
@@ -1251,6 +1267,195 @@ def build_chars():
                     nm = f'c_{name}_{d}_{tag}' + (str(k) if n > 1 else '')
                     finish(c, nm, glb=(d == 2 and kind == 'idle'), samples=28,
                            fixed_box=((-.5, -.5, 0), (.5, .5, 1.85)), catcher_box=((-.42, -.42), (.42, .42)), pad=.04)
+
+
+
+# ================================================================== CITY v0.6 — new districts, ride-able vehicles, new cast
+for n_, c_, *r_ in [('hutPink', '#d98a8a', .9), ('hutTeal', '#4fa39a', .9), ('hutOchre', '#c98f3a', .9), ('contR', '#a83226', .6), ('contB', '#27588f', .6),
+                    ('contG', '#3d7a52', .6), ('contO', '#d07a24', .6), ('craneY', '#e0a81c', .5), ('millB', '#8f4a34', .95), ('domeG', '#1f7a56', .4),
+                    ('marble', '#efeae0', .5), ('clay', '#b4623a', .95), ('jeepW', '#e9e6dc', .35), ('jeepB', '#1f3f7a', .4), ('ltR', '#ff3020', .3, 7),
+                    ('ltB', '#3070ff', .3, 7), ('lens', '#fff2c0', .3, 9), ('beardG', '#b9b4aa', .8), ('scarf', '#a8443a', .9), ('kurtiT', '#2f8f8a', .85), ('jhola', '#c98f3a', .9)]:
+    defmat(n_, c_, *r_)
+CHARS['bashir'] = dict(h=1.33, skin='skinM', shirt='officeS', pants='cargo', shoe='chappal', hair='grey', sleeves='rolled', long=True, extra=['nehru', 'belly', 'beard', 'scarf', 'mustacheG'])
+CHARS['reporter'] = dict(h=1.24, skin='skinLt', shirt='kurtiT', pants='jeans', shoe='shoeW', hair='bun', sleeves='long', long=True, female=True, extra=['glasses', 'backpack', 'camera'])
+
+
+def build_city():
+    global GROUND
+    def hut(col, col2, floors, ladder):
+        def f(b, c):
+            for k in range(floors):
+                z = k * 1.0; o = .08 * (k % 2)
+                b.box(o, o, z, 2 - o, 2 - o, z + 1.0, [col, col2, 'brick', col][k])
+                b.box(-.05, -.05, z + .96, 2.1, 2.15, z + 1.0, 'tin' if k % 2 else 'rust')
+                b.box(.25, 2 - o, z, .65, 2.03, z + .75, R.choice(['wood', 'shutterB', 'shutterG'])); dress_window(b, 'y', 2 - o, 1.35, z + .28, .5, 'win', 'frame', False, False, 0)
+                dress_window(b, 'x', 2 - o, .95, z + .3, .5, 'win', 'frame', False, True, 1)
+            H = floors * 1.0
+            b.quad([(.1, .1, H + .25), (1.9, .1, H + .25), (1.95, 1.95, H + .08), (.05, 1.95, H + .08)], 'tarp')
+            for x, y in ((.4, .5), (1.5, .4), (1.2, 1.5)): b.sphere(x, y, H + .22, .12, 'tyre', sz=.45, seg=10, rings=4)
+            b.cyl(1.6, 1.0, H + .1, H + .5, .2, 'sintex', seg=12)
+            if ladder:
+                for y in (.5, .8): b.box(2.05, y, 0, 2.09, y + .03, H - .1, 'bamboo')
+                for k in range(int(H / .25)): b.box(2.05, .5, .15 + k * .25, 2.09, .83, .18 + k * .25, 'bamboo')
+            for k in range(3): b.box(.3 + k * .5, 2.25, .75, .6 + k * .5, 2.26, 1.02, R.choice(['clothR', 'clothY', 'clothP', 'whiteK', 'clothB']))
+            b.box(.2, 2.25, 1.02, 1.85, 2.26, 1.03, 'rail_iron')
+        return f
+    building('b_hut_a', hut('hutTeal', 'hutPink', 2, True), samples=32); building('b_hut_b', hut('hutPink', 'hutOchre', 3, False), samples=32)
+
+    def kiln(b, c):
+        b.box(0, 0, 0, 3, 1.5, 1.3, 'hutOchre'); b.box(-.08, -.08, 1.3, 3.1, 1.75, 1.38, 'rust'); b.box(.4, 1.5, 0, 1.2, 1.52, .95, 'black')
+        b.cyl(2.3, 1.95, 0, .7, .42, 'clay', seg=16, r2=.3); b.cyl(2.3, 1.95, .7, .74, .2, 'ltR', seg=12)
+        for k in range(14): b.sphere(.2 + (k % 7) * .24, 1.75 + (k // 7) * .24, .13, .11, 'clay', seg=10, rings=4)
+        text(c, 'KUMBHAR', 2.1, 1.515, 1.1, .16, 'signTxt')
+    building('b_kiln', kiln, samples=32)
+
+    def container(b, c):
+        for z, cols, dx in ((0, ('contR', 'contB'), 0), (1.15, ('contG', 'contO'), .15), (2.3, ('contB',), .3)):
+            for k, m in enumerate(cols):
+                y = k * 1.3
+                b.box(dx, y, z, dx + 3.6, y + 1.2, z + 1.1, m)
+                for q in range(17): b.box(dx + .1 + q * .21, y + 1.2, z + .08, dx + .18 + q * .21, y + 1.23, z + 1.02, m)
+                b.box(dx + 3.6, y + .1, z + .08, dx + 3.63, y + .56, z + 1.02, 'steel'); b.box(dx + 3.6, y + .64, z + .08, dx + 3.63, y + 1.1, z + 1.02, 'steel')
+    building('b_container', container, night=False, samples=32)
+
+    def crane(b, c):
+        for x in (.2, 2.6):
+            for y in (.2, 2.6):
+                b.box(x, y, 0, x + .22, y + .22, 6, 'craneY')
+        for z in (1.8, 4.0): b.box(.2, .2, z, 2.82, .34, z + .14, 'craneY'); b.box(.2, 2.68, z, 2.82, 2.82, z + .14, 'craneY'); b.box(2.68, .2, z, 2.82, 2.82, z + .14, 'craneY')
+        b.box(-.1, .1, 6, 3.1, 2.9, 6.3, 'craneY'); b.box(.2, .3, 6.3, 1.5, 1.6, 7.3, 'white'); b.box(.4, 1.6, 6.5, 1.3, 1.62, 7.1, 'glass')
+        b.box(1.3, -1.2, 7.3, 1.7, 5.4, 7.6, 'craneY'); b.cyl(1.5, 4.6, 3.2, 7.3, .025, 'black', seg=6); b.box(1.3, 4.4, 3.0, 1.7, 4.8, 3.2, 'black')
+        b.sphere(1.5, 1.5, 7.7, .09, 'ltR', seg=8, rings=4)
+    building('b_crane', crane, samples=32)
+
+    def mill(b, c):
+        b.box(0, 0, 0, 6, 4, 2.4, 'millB')
+        for k in range(5):
+            x = k * 1.2; b.face([b.v(x, 0, 2.4), b.v(x, 4, 2.4), b.v(x, 4, 3.3), b.v(x, 0, 3.3)], 'glass')
+            b.quad([(x, 0, 3.3), (x, 4, 3.3), (x + 1.2, 4, 2.4), (x + 1.2, 0, 2.4)], 'rust'); b.face([b.v(x, 4, 2.4), b.v(x + 1.2, 4, 2.4), b.v(x, 4, 3.3)], 'millB')
+        for k in range(6):
+            b.box(.3 + k, 4, .6, .9 + k, 4.03, 1.7, 'winlit' if k == 4 else 'win'); b.box(.25 + k, 4, 1.7, .95 + k, 4.06, 1.8, 'stoneD')
+        for k in range(3): b.box(6, .4 + k * 1.2, .6, 6.03, 1.1 + k * 1.2, 1.7, 'win')
+        b.cyl(5.2, .9, 0, 8.5, .5, 'millB', seg=16, r2=.32); b.cyl(5.2, .9, 8.2, 8.5, .4, 'black', seg=16)
+        b.box(.2, 4, 1.95, 3.9, 4.06, 2.3, 'signBlk'); text(c, 'KOHINOOR COTTON MILL', 2.05, 4.065, 2.12, .2, 'signTxt')
+    building('b_mill', mill, samples=32)
+
+    def bungalow(b, c):
+        b.box(0, 0, 0, 5, 4, .15, 'marble'); b.box(.5, .4, .15, 4.6, 3.0, 2.6, 'white'); b.box(.9, .4, 2.6, 4.0, 2.6, 4.6, 'white')
+        for k in range(5): b.cyl(.7 + k * .92, 3.5, .15, 2.4, .09, 'marble', seg=12)
+        b.box(.3, 2.9, 2.4, 4.8, 3.8, 2.6, 'cream'); b.box(.7, .2, 4.6, 4.2, 2.8, 4.75, 'tileroof')
+        for k in range(4): dress_window(b, 'y', 3.0, 1.1 + k * .95, .7, 1, 'win', 'frame', False, False, 0)
+        for k in range(3): dress_window(b, 'y', 2.6, 1.4 + k * .95, 3.2, 1, 'win', 'frame', False, False, 0)
+        b.box(4.6, 1.0, .15, 4.63, 1.8, 1.6, 'wood'); b.box(4.8, .1, .15, 5, 3.9, .7, 'leaf'); b.box(.0, 3.85, .15, 2.0, 4.0, .7, 'leaf'); b.box(3.2, 3.85, .15, 5, 4, .7, 'leaf')
+        b.box(2.0, 3.9, 0, 2.15, 4.05, 1.3, 'marble'); b.box(3.05, 3.9, 0, 3.2, 4.05, 1.3, 'marble'); text(c, 'SAWANT', 2.6, 3.81, 2.5, .16, 'gold')
+    building('b_bungalow', bungalow, samples=32)
+
+    def studio(b, c):
+        b.box(0, 0, 0, 5, 4, 3, 'cream')
+        for k in range(8):
+            a0, a1 = math.pi * k / 8, math.pi * (k + 1) / 8
+            b.quad([(0, 2 - 2 * math.cos(a0), 3 + 1.0 * math.sin(a0)), (5, 2 - 2 * math.cos(a0), 3 + 1.0 * math.sin(a0)), (5, 2 - 2 * math.cos(a1), 3 + 1.0 * math.sin(a1)), (0, 2 - 2 * math.cos(a1), 3 + 1.0 * math.sin(a1))], 'tin')
+        b.box(1.2, 4, 0, 3.8, 4.04, 2.3, 'shutterR'); b.box(5, .8, .2, 5.04, 2.6, 2.0, 'shutterB'); b.box(.3, 4, 2.5, 4.7, 4.1, 2.95, 'signBlk')
+        text(c, 'CHITRA NAGARI  STAGE 3', 2.5, 4.105, 2.72, .25, 'bulb')
+        for k in range(8): b.sphere(.35 + k * .6, 4.13, 2.46, .04, 'bulb', seg=6, rings=3)
+        b.cyl(4.4, 4.7, 0, 1.5, .03, 'black', seg=6); b.box(4.2, 4.6, 1.5, 4.6, 4.8, 1.8, 'black'); b.box(4.22, 4.8, 1.53, 4.58, 4.81, 1.77, 'lens')
+    building('b_studio', studio, samples=32)
+
+    def dargah(b, c):
+        b.box(0, 0, 0, 3, 3, .25, 'marble'); b.box(.3, .3, .25, 2.7, 2.7, 2.0, 'marble'); b.box(.2, .2, 2.0, 2.8, 2.8, 2.12, 'domeG')
+        for k in range(3):
+            cx_ = .75 + k * .75; b.box(cx_ - .22, 2.7, .25, cx_ + .22, 2.72, 1.2, 'win'); b.cyl(cx_, 1.2, 2.699, 2.72, .22, 'win', axis='y', seg=14)
+            b.box(2.7, cx_ - .22, .25, 2.72, cx_ + .22, 1.2, 'win'); b.cyl(cx_, 1.2, 2.699, 2.72, .22, 'win', axis='x', seg=14)
+        b.cyl(1.5, 1.5, 2.12, 2.4, .8, 'marble', seg=20); b.sphere(1.5, 1.5, 2.4, .85, 'domeG', sz=1.1, seg=20, rings=8, half=True); b.cyl(1.5, 1.5, 3.3, 3.75, .04, 'gold', seg=6)
+        for x in (.35, 2.65):
+            for y in (.35, 2.65): b.cyl(x, y, .25, 2.7, .12, 'marble', seg=10); b.sphere(x, y, 2.7, .15, 'domeG', seg=10, rings=5, half=True)
+        for k in range(9): b.sphere(.4 + k * .28, 2.82, 1.95, .035, 'bulb', seg=6, rings=3)
+    building('b_dargah', dargah, samples=32)
+
+    def church(b, c):
+        b.box(0, 0, 0, 3, 4, 2.4, 'white')
+        b.quad([(-.1, -.1, 2.4), (1.5, -.1, 3.5), (1.5, 4.1, 3.5), (-.1, 4.1, 2.4)], 'tileroof'); b.quad([(3.1, -.1, 2.4), (1.5, -.1, 3.5), (1.5, 4.1, 3.5), (3.1, 4.1, 2.4)], 'tileroof')
+        b.face([b.v(0, 4, 2.4), b.v(3, 4, 2.4), b.v(1.5, 4, 3.45)], 'white'); b.box(1.1, 4, 0, 1.9, 4.03, 1.4, 'wood'); b.cyl(1.5, 1.4, 3.999, 4.03, .4, 'wood', axis='y', seg=14)
+        b.cyl(1.5, 2.6, 3.999, 4.04, .3, 'glass', axis='y', seg=16)
+        for k in range(3): b.box(3, .6 + k * 1.1, .8, 3.03, 1.0 + k * 1.1, 1.9, 'winlit')
+        b.box(.2, 2.9, 2.4, 1.0, 3.7, 4.6, 'white'); b.cyl(.6, 3.3, 4.6, 5.6, .55, 'tileroof', r2=0, seg=4); b.box(.57, 3.28, 5.5, .63, 3.32, 6.0, 'gold'); b.box(.45, 3.28, 5.75, .75, 3.32, 5.81, 'gold')
+    building('b_church', church, samples=32)
+
+    def garage(b, c):
+        b.box(0, 0, 0, 4, 1.6, 1.8, 'hutTeal'); b.box(0, 1.6, 0, .15, 3, 1.8, 'hutTeal'); b.box(-.1, -.1, 1.8, 4.1, 3.2, 1.9, 'tin')
+        for x in (2.0, 3.85): b.cyl(x, 2.95, 0, 1.8, .06, 'rail_iron', seg=8)
+        for k in range(5): b.cyl(.55, 2.2, k * .14, k * .14 + .13, .28, 'tyre', seg=16)
+        b.box(1.2, 1.6, 0, 3.6, 1.9, .5, 'rust'); b.box(1.4, 1.65, .5, 1.8, 1.85, .7, 'signR'); b.box(2.2, 1.65, .5, 2.5, 1.85, .62, 'steel')
+        b.box(.2, 3.2, 1.45, 3.9, 3.26, 1.85, 'signY'); text(c, 'USTAD GARAGE', 2.05, 3.265, 1.65, .27, 'signBlk')
+        b.sphere(2, 2.4, 1.72, .06, 'bulb', seg=8, rings=4)
+    building('b_garage', garage, samples=32)
+
+    def lighthouse(b, c):
+        b.cyl(1, 1, 0, .4, .95, 'stoneD', seg=18)
+        for k in range(6): b.cyl(1, 1, .4 + k * 1.05, 1.45 + k * 1.05, .62 - k * .045, 'white' if k % 2 else 'signR', seg=18, r2=.575 - k * .045)
+        b.cyl(1, 1, 6.7, 6.8, .6, 'rail_iron', seg=18); b.cyl(1, 1, 6.8, 7.4, .3, 'lens', seg=14); b.cyl(1, 1, 7.4, 7.9, .42, 'signR', r2=0, seg=14); b.box(.75, 1.6, .4, 1.25, 1.65, 1.2, 'wood')
+    building('b_lighthouse', lighthouse, samples=32)
+
+    def boat(b, c):
+        n = 9
+        for k in range(n):
+            t0, t1 = k / n, (k + 1) / n; w = lambda t: .52 * math.sin(math.pi * min(1, .12 + t * .88)) ** .6 if t < 1 else .03
+            z = lambda t: .45 + .35 * abs(2 * t - 1) ** 2.5
+            x0, x1 = t0 * 3, t1 * 3
+            for sg in (-1, 1):
+                b.quad([(x0, .6, .05), (x1, .6, .05), (x1, .6 + sg * w(t1), z(t1)), (x0, .6 + sg * w(t0), z(t0))], 'contB'); b.quad([(x0, .6, .25), (x1, .6, .25), (x1, .6 + sg * w(t1) * .9, z(t1)), (x0, .6 + sg * w(t0) * .9, z(t0))], 'wood')
+        b.cyl(1.3, .6, .2, 2.1, .03, 'bamboo', seg=6); b.quad([(1.3, .6, 2.1), (1.3, 1.5, 1.7), (1.3, .6, 1.4)], 'saffron')
+        for k in range(4): b.sphere(2.0 + (k % 2) * .2, .5 + (k // 2) * .2, .42, .12, 'netG', seg=8, rings=4)
+    c_ = None
+    building('p_boat', boat, night=False, samples=24)
+
+    def barricade(b, c):
+        for x in (.1, 1.8): b.box(x, .1, 0, x + .08, .5, .05, 'signY'); b.box(x, .27, 0, x + .08, .33, .95, 'signY')
+        for k in range(6): b.box(.1 + k * .3, .33, .5, .1 + (k + 1) * .3, .37, .9, 'signY' if k % 2 else 'black')
+        text(c, 'POLICE', 1.0, .375, .7, .2, 'signR')
+    building('p_barricade', barricade, night=False, samples=24)
+
+    # ---- ride-able vehicles in 16 directions
+    D16 = {f'd{k}': (math.cos(k * math.pi / 8), math.sin(k * math.pi / 8)) for k in range(16)}
+    def whl(b, x, y, r, w=.05): b.cyl(x, r, y - w, y + w, r, 'tyre', axis='y', seg=16); b.cyl(x, r, y - w - .005, y + w + .005, r * .5, 'chrome', axis='y', seg=12)
+    def scooter(b, c):
+        whl(b, .42, 0, .15); whl(b, -.4, 0, .15)
+        b.box(-.25, -.12, .13, .3, .12, .18, 'signB'); b.sphere(-.36, 0, .34, .2, 'signB', sx=1.3, sy=.75, sz=.85, seg=14, rings=6)
+        b.box(.28, -.15, .16, .34, .15, .68, 'signB'); b.box(.3, -.02, .5, .36, .02, .92, 'chrome'); b.box(.26, -.26, .88, .32, .26, .92, 'black')
+        b.sphere(.38, 0, .86, .075, 'headl', seg=10, rings=5); b.box(-.62, -.12, .5, -.02, .12, .57, 'black'); b.sphere(.42, 0, .3, .12, 'signB', sy=.6, seg=12, rings=5, half=True)
+    def jeep(b, c):
+        L, Wd = 1.8, .86
+        b.box(-L / 2, -Wd / 2, .2, L / 2, Wd / 2, .58, 'jeepW'); b.box(-L / 2, -Wd / 2 - .005, .36, L / 2, Wd / 2 + .005, .46, 'jeepB'); b.box(-.75, -Wd / 2 + .04, .58, .3, Wd / 2 - .04, .98, 'glassD')
+        b.box(-.78, -Wd / 2 + .02, .96, .32, Wd / 2 - .02, 1.03, 'jeepW')
+        for x in (-.76, -.25, .28): b.box(x - .025, -Wd / 2 + .03, .58, x + .025, Wd / 2 - .03, .98, 'jeepW')
+        b.box(-.32, -.28, 1.03, -.1, 0, 1.13, 'ltR'); b.box(-.32, 0, 1.03, -.1, .28, 1.13, 'ltB')
+        for x in (-.58, .58):
+            for y in (-Wd / 2, Wd / 2): whl(b, x, y, .19, .06)
+        for y in (-.3, .3): b.sphere(L / 2, y, .44, .075, 'headl', sx=.5, seg=10, rings=5)
+        b.box(L / 2, -Wd / 2, .2, L / 2 + .06, Wd / 2, .28, 'black'); text(c, 'POLICE', -.2, Wd / 2 + .008, .41, .12, 'signTxt')
+    build_vehicles(render=False)
+    CITY_VEH(scooter, jeep, D16)
+
+
+def CITY_VEH(scooter, jeep, D16):
+    src = VEH_FN
+    for name, fn, L, Wd, Hh, dirs in [('v_scooter', scooter, 1.2, .55, 1.0, {'px': (1, 0), **D16}), ('v_jeep', jeep, 1.95, .9, 1.2, {'px': (1, 0), **D16}),
+                                      ('v_auto', src['v_auto'], 1.2, .7, 1.05, D16), ('v_taxi', src['v_taxi'], 1.8, .8, .96, D16)]:
+        src['veh'](name, fn, L, Wd, Hh, dirs=dirs)
+
+
+
+def build_cow():
+    defmat('cowW', '#e9e2d4', .9); defmat('cowG', '#b9ad9a', .9); defmat('horn', '#6a5a48', .6)
+    def cow(b, c):  # sitting in the road, chewing, eternal. centred on the origin, facing +x
+        b.sphere(0, 0, .27, .33, 'cowW', sx=1.45, sy=.85, sz=.78, seg=16, rings=7); b.sphere(.2, 0, .5, .17, 'cowG', sx=1.1, sy=.7, sz=.8, seg=12, rings=5)
+        b.cyl(.5, 0, .3, .62, .13, 'cowW', seg=12, r2=.1); b.sphere(.62, 0, .68, .13, 'cowW', sx=1.25, sy=.8, sz=.85, seg=14, rings=6); b.sphere(.76, 0, .63, .075, 'cowG', seg=10, rings=5)
+        for sg in (-1, 1):
+            b.sphere(.56, sg * .15, .7, .07, 'cowG', sx=.6, sy=1.4, sz=.5, seg=8, rings=4); b.cyl(.58, sg * .07, .76, .95, .022, 'horn', seg=8, r2=.006); b.sphere(.69, sg * .085, .71, .017, 'eye', seg=6, rings=3)
+            b.sphere(.38, sg * .24, .08, .08, 'cowG', sx=2.2, seg=8, rings=4); b.sphere(-.25, sg * .28, .09, .1, 'cowW', sx=2, seg=8, rings=4)
+        b.cyl(-.47, .1, .05, .32, .02, 'cowG', seg=6); b.sphere(-.47, .1, .05, .045, 'eye', seg=6, rings=3)
+        for k in range(10): a = k * .628; b.sphere(.47 + math.cos(a) * .04, math.sin(a) * .15, .47 + math.cos(a) * .1, .035, 'marigold' if k % 2 else 'marigoldY', seg=6, rings=3)
+    c = new_coll('p_cow'); b = B(); cow(b, c); b.obj('p_cow', c); finish(c, 'p_cow', samples=32)
 
 
 # ================================================================== CARRY ITEMS
@@ -1275,7 +1480,7 @@ def build_items():
 reset_scene()
 for g in GROUPS:
     {'tiles': build_tiles, 'buildings': build_buildings, 'stalls': build_stalls, 'props': build_props,
-     'vehicles': build_vehicles, 'chars': build_chars, 'items': build_items}[g]()
+     'vehicles': build_vehicles, 'chars': build_chars, 'items': build_items, 'city': build_city, 'cow': build_cow}[g]()
 if not EXPORT_ONLY:
   json.dump(manifest, open(MANIFEST_PATH, 'w'), indent=0)
 if not EXPORT_ONLY:

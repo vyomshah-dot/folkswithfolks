@@ -19,8 +19,18 @@ An isometric co-op story game. Two orphaned brothers on the streets of Mumbai le
 
 ## Play
 - **2 / Enter:** local co-op. P1 Arjun uses **WASD + E**, and P2 Kabir uses **Arrows + `/`**.
-- **1: Single Player.** You play Arjun and Kabir is an AI partner with pathfinding. He follows you, helps lift trunks, stays close at night and when police are chasing, cuts off the thief in *Chor!*, takes a separate tiffin route, runs the guard distraction in the heist and races you to the train. **Q** swaps which brother you play, **F** tells him to wait or follow, and **G** sends him off to collect and sell bottles on his own. He also buys himself food when he's hungry.
+- **1: Single Player.** You play Arjun and Kabir is an AI partner with pathfinding. He follows you, helps lift trunks, stays close at night and when police are chasing, cuts off the thief in *Chor!*, takes a separate tiffin route, runs the guard distraction in the heist and races you to the train. **Q** swaps which brother you play, **T** tells him to wait or follow, and **G** sends him off to collect and sell bottles on his own. He also buys himself food when he's hungry.
 - **C:** continue a saved game (it saves every night). The mouse wheel zooms.
+
+## The open city (v0.6)
+All of it lives in [`game/city.js`](game/city.js) (systems) and [`game/render3d.js`](game/render3d.js) (the 3D view, now the default on desktop).
+- **A map four times bigger:** 112×96 tiles and 20 named districts, including Kumbharwada's lanes, the dead mills of Girangaon, Chitra Nagari film city, Koliwada, Malabar Hill, Glass City and Mazgaon Docks. **M** opens the city map; click it for a GPS route. Traffic drives on the left.
+- **Drive (F):** scooters, autos and taxis, with drifting (Space), a horn that moves people (H) and three radio stations (R). Kabir rides pillion; his feet do not reach the pedals. Pedestrians always dive clear. Cows do not.
+- **Sawaari:** drive an auto or taxi and stop for ₹ markers. Haggle, then keep the passenger comfortable and on time. Streaks pay more.
+- **Police:** five stars, line of sight, jeeps from three stars. Lose them in lanes, in a crowd, by switching rides unseen, or with a respray at Ustad's garage. An arrest is a conversation, not a game over.
+- **Tabletop checks:** d20 + Grit / Hustle / Heart / Street-smarts + bond. Brothers standing together roll twice and keep the better. Used stats grow.
+- **New story chapters:** *Shanta* (play as Aai: lamplight betrays you, humming lures the watchers), *Auto Raja*, and *26 July* (carry Kabir through the flood; open manholes; a choice on the footbridge).
+- **Also:** six street encounters with consequences, twelve chalk suns that tell Aai's side, and night races on Marine Drive after 8 PM.
 
 ## Cameras & mouse (v0.5)
 - **Three camera modes (press V, or use Settings):** *Isometric* (the Blender-rendered sprite view), *Third person* (a chase camera that won't pass through buildings) and *First person*. The 3D modes run on three.js and use the real Blender models (`game/models3d/*.glb`, bundled into `models3d.js` so they load from `file://` in the exe and APK).
