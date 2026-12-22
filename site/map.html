@@ -4,54 +4,71 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>The Katha map — wander from one story to the next — Folk with Folks</title>
-<meta name="description" content="An explorable map of Indian puppetry, stories, characters, places and stop-motion. Tap a node, follow a thread, see where it sits in time." />
+<meta name="description" content="An illustrated, narrated map of Indian puppetry, stories, characters, buildings, crafts and stop-motion. Tap a topic, follow a thread, or let the journey take you through time." />
 <link rel="stylesheet" href="colors_and_type.css" />
 <link rel="stylesheet" href="the-house.css" />
 <style>
   body { margin: 0; }
   .mp-top { padding: 20px 0 8px; }
-  .mp-wrap { display: grid; grid-template-columns: 1fr 340px; gap: 16px; }
-  @media (max-width: 820px) { .mp-wrap { grid-template-columns: 1fr; } }
-  .mp-stage { position: relative; background: var(--paper-deep); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 5px 5px 0 var(--ink); overflow: hidden; height: min(70vh, 620px); }
-  .mp-stage svg { width: 100%; height: 100%; display: block; }
-  .mp-edge { stroke: var(--ink); stroke-width: 1.5; opacity: .35; }
-  .mp-node { cursor: pointer; transition: transform .7s cubic-bezier(.2,.8,.2,1), opacity .5s; }
-  .still .mp-node { transition: none; }
-  .still .mp-edges { animation: none; }
-  .mp-node circle { stroke: var(--ink); stroke-width: 2; }
-  .mp-node text { font-family: var(--font-body, sans-serif); font-size: 14px; fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--paper-deep); stroke-width: 4px; pointer-events: none; }
-  .mp-node.is-focus text { font-family: var(--font-display); font-size: 17px; }
-  .mp-node:focus-visible circle { stroke: var(--terracotta); stroke-width: 4; }
-  .k-hub circle { fill: var(--ink); } .k-hub text { font-weight: 700; }
-  .k-craft circle { fill: var(--terracotta); }
-  .k-story circle { fill: var(--marigold); }
-  .k-person circle { fill: var(--indigo); }
-  .k-place circle { fill: var(--neem); }
-  .k-building circle { fill: var(--paper); }
-  .mp-art { fill: var(--terracotta); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; pointer-events: none; }
-  .mp-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .mp-edges { animation: mp-in .9s; }
-  @keyframes mp-in { from { opacity: 0; } }
-  .k-ours circle { fill: var(--maroon); }
-  .mp-panel { background: var(--paper); border: 2px solid var(--ink); border-radius: 14px; padding: 16px 18px; align-self: start; }
+  .mp-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+  .mp-chip { font: inherit; font-size: 14px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper-deep); color: var(--ink); padding: 6px 12px; cursor: pointer; }
+  .mp-chip i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--ink); margin-right: 6px; vertical-align: -1px; }
+  .mp-chip:focus-visible, .mp-tick:focus-visible { outline: 3px solid var(--terracotta); outline-offset: 2px; }
+  .mp-wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; }
+  .mp-stage { position: relative; background: var(--paper-deep); border: 2px solid var(--ink); border-radius: 14px; box-shadow: 5px 5px 0 var(--ink); overflow: hidden; height: min(74vh, 660px); }
+  .mp-stage svg { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .mp-zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; }
+  .mp-zoom button { min-width: 40px; height: 40px; font: inherit; font-weight: 700; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); cursor: pointer; }
+  .mp-panel { background: var(--paper); border: 2px solid var(--ink); border-radius: 14px; padding: 16px 18px; align-self: start; transition: box-shadow .4s, background .4s; max-height: min(74vh, 660px); overflow: auto; box-sizing: border-box; }
   .mp-panel h2 { margin: 4px 0 6px; }
-  .mp-meta { font-size: 13px; color: var(--terracotta); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .mp-panel p { line-height: 1.6; }
+  .mp-panel.lit { box-shadow: 0 0 0 5px var(--marigold); }
+  .mp-panel.wait > * { opacity: .25; }
+  .mp-panel > * { transition: opacity .5s; }
+  .mp-meta { font-size: 13px; color: var(--terracotta); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin: 0; }
   .mp-src { font-size: 13px; opacity: .75; } .mp-src a { color: inherit; }
-  .mp-trail { font-size: 13px; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 4px; }
-  .mp-trail button, .mp-links button { font: inherit; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper-deep); color: var(--ink); padding: 3px 10px; cursor: pointer; }
+  .hi { font-style: italic; }
+  a.hi { color: inherit; text-decoration: underline dotted var(--terracotta) 2px; text-underline-offset: 3px; }
   .mp-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
-  .mp-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; margin: 10px 0; padding: 0; list-style: none; }
-  .mp-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); margin-right: 5px; vertical-align: -2px; }
+  .mp-links button { font: inherit; font-size: 14px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper-deep); color: var(--ink); padding: 3px 10px; cursor: pointer; }
+  .mp-dot { position: absolute; z-index: 3; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: var(--marigold); border: 2px solid var(--ink); pointer-events: none; opacity: 0; }
   .mp-time { display: flex; overflow-x: auto; margin: 12px 0 8px; padding: 4px 0 10px; }
-  .mp-tick { flex: 1 0 104px; display: block; align-self: flex-start; font: inherit; font-size: 13px; line-height: 1.3; text-align: center; cursor: pointer; background: linear-gradient(var(--ink),var(--ink)) 0 11px / 100% 2px no-repeat; border: 0; color: var(--ink); padding: 4px 6px; }
+  .mp-tick { flex: 1 0 112px; display: block; align-self: flex-start; font: inherit; font-size: 13px; line-height: 1.3; text-align: center; cursor: pointer; background: linear-gradient(var(--ink),var(--ink)) 0 11px / 100% 2px no-repeat; border: 0; color: var(--ink); padding: 4px 6px; }
   .mp-tick::before { content: ""; display: block; width: 12px; height: 12px; margin: 0 auto 4px; border-radius: 50%; background: var(--marigold); border: 2px solid var(--ink); }
   .mp-tick.on::before { background: var(--terracotta); }
+  /* the drawing */
+  .land { stroke: var(--ink); stroke-width: 3; }
+  .land-in { fill: none; stroke-width: 3; stroke-dasharray: 2 12; stroke-linecap: round; }
+  .road { fill: none; stroke: var(--ink); stroke-width: 9; stroke-dasharray: 1 20; stroke-linecap: round; opacity: .35; }
+  .twig { fill: none; stroke: var(--ink); stroke-width: 2; opacity: .3; }
+  .hot { fill: none; stroke: var(--terracotta); stroke-width: 4; stroke-dasharray: 9 8; animation: mp-run 1s linear infinite; }
+  @keyframes mp-run { to { stroke-dashoffset: -17; } }
+  .mp-node { cursor: pointer; outline: none; }
+  .mp-node .disc { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; transition: fill .3s; }
+  .mp-node:hover .disc, .mp-node:focus-visible .disc { fill: var(--marigold); }
+  .mp-node.is-focus .disc { fill: var(--marigold); stroke-width: 4; }
+  .mp-node text { font-family: var(--font-body, sans-serif); font-weight: 600; font-size: 15px; fill: var(--ink); text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+  .mp-node.hub text { font-family: var(--font-display); font-weight: 800; font-size: calc(var(--hub, 1) * 30px); stroke-width: calc(var(--hub, 1) * 8px); }
+  .zoomed-out .mp-node:not(.hub):not(.is-focus) text { display: none; }
+  .i-line { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ico { stroke: var(--ink); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+  .t { fill: var(--terracotta); } .m { fill: var(--marigold); } .n { fill: var(--indigo); } .g { fill: var(--neem); } .r { fill: var(--maroon); } .w { fill: var(--paper); } .k { fill: var(--ink); } .o { fill: none; }
+  .veil { fill: var(--ink); opacity: 0; transition: opacity .6s; pointer-events: none; }
+  .veil.on { opacity: .62; }
+  .halo { fill: none; stroke: var(--marigold); stroke-width: 6; opacity: 0; pointer-events: none; }
+  .halo.on { opacity: 1; animation: mp-halo 1.4s ease-in-out infinite; }
+  @keyframes mp-halo { 50% { stroke-width: 14; } }
   .ws-note { font-size: 13px; opacity: .7; }
   .cm-form { display: grid; gap: 10px; }
   .cm-form label { font-weight: 600; display: grid; gap: 6px; }
   .cm-form input, .cm-form select, .cm-form textarea { font: inherit; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 14px; background: var(--paper); color: var(--ink); }
   section { padding: 24px 0; }
-  @media (prefers-reduced-motion: reduce) { .mp-node { transition: none; } .mp-edges { animation: none; } }
+  @media (max-width: 820px) {
+    .mp-wrap { grid-template-columns: minmax(0, 1fr); }
+    .mp-stage { height: 52vh; } .mp-panel { max-height: none; }
+    .mp-lands { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; } .mp-lands .mp-chip { white-space: nowrap; }
+  }
+  @media (prefers-reduced-motion: reduce) { .hot, .halo.on { animation: none; } }
 </style>
 </head>
 <body data-tone="warm" data-accent="terracotta">
@@ -61,34 +78,41 @@
     <p><a href="./"><img src="assets/logo-lockup.svg" alt="Folk with Folks" height="40" /></a></p>
     <p class="eyebrow">The Katha map</p>
     <h1 class="h-display">Follow one story to the next.</h1>
-    <p class="lead">Tap any circle. It moves to the middle and shows everything it connects to. Keep tapping and see where you end up.</p>
-    <ul class="mp-legend">
-      <li><i style="background:var(--ink)"></i>Big ideas</li>
-      <li><i style="background:var(--terracotta)"></i>Crafts</li>
-      <li><i style="background:var(--marigold)"></i>Stories and books</li>
-      <li><i style="background:var(--indigo)"></i>People</li>
-      <li><i style="background:var(--neem)"></i>Places</li>
-      <li><i style="background:var(--paper)"></i>Buildings</li>
-      <li><i style="background:var(--maroon)"></i>In our kit</li>
-    </ul>
+    <p class="lead">Seven lands, <span id="mp-count"></span> stops. Tap anything to visit it, or press the button and let the ten-minute journey carry you through time.</p>
   </header>
 
-  <div class="mp-bar"><button class="btn btn--shadow" id="mp-tour" type="button">Travel through time</button></div>
-  <div class="mp-wrap" style="margin-top:14px">
-    <div class="mp-stage"><svg id="mp-svg" viewBox="-400 -300 800 600" role="group" aria-label="Story map"></svg></div>
-    <aside class="mp-panel" aria-live="polite">
-      <div class="mp-trail" id="mp-trail"></div>
+  <div class="mp-bar">
+    <button class="btn btn--shadow" id="mp-tour" type="button">Start the journey</button>
+    <span id="mp-ctl" hidden>
+      <button class="mp-chip" id="mp-prev" type="button">Back</button>
+      <button class="mp-chip" id="mp-pause" type="button">Pause</button>
+      <button class="mp-chip" id="mp-next" type="button">Next</button>
+    </span>
+    <button class="mp-chip" id="mp-voice" type="button" aria-pressed="true">Voice: on</button>
+  </div>
+  <div class="mp-bar mp-lands" id="mp-lands" role="group" aria-label="Lands"></div>
+
+  <div class="mp-wrap" id="mp-wrap">
+    <div class="mp-stage" id="mp-stage">
+      <svg id="mp-svg" role="group" aria-label="Story map"></svg>
+      <div class="mp-zoom"><button type="button" id="mp-in" aria-label="Zoom in">+</button><button type="button" id="mp-out" aria-label="Zoom out">−</button><button type="button" id="mp-all">Whole map</button></div>
+    </div>
+    <aside class="mp-panel" id="mp-panel" aria-live="polite">
       <p class="mp-meta" id="mp-meta"></p>
       <h2 id="mp-title"></h2>
       <p id="mp-text"></p>
+      <button class="mp-chip" id="mp-listen" type="button">Listen</button>
       <p class="mp-src" id="mp-src"></p>
+      <p class="mp-meta">Goes to</p>
       <div class="mp-links" id="mp-links"></div>
-      <p><a href="#community" id="mp-talk">Add to this, or ask about it</a></p>
+      <p><a href="#community">Add to this, or ask about it</a></p>
     </aside>
+    <span class="mp-dot" id="mp-dot" aria-hidden="true"></span>
   </div>
+  <p class="ws-note"><span id="mp-hint"></span> Words in <span class="hi">italics</span> open their Wikipedia page. The narration is a computer voice.</p>
 
   <h2 style="margin-top:28px">Timeline</h2>
-  <p class="ws-note">Only things with a known date sit here. Tap one to jump to it on the map.</p>
+  <p class="ws-note">Only stops with a known date sit here. Tap one to fly to it.</p>
   <div class="mp-time" id="mp-time"></div>
 
   <section id="community">
@@ -110,124 +134,230 @@
 </main>
 
 <script src="contact.js"></script>
+<script src="map-data.js"></script>
 <script>
-// To grow the map, add a node here: id, title, kind, links (ids), text, src [label, url]; year (negative = BCE) and when for the timeline.
-const N = [
-  {id:"fwf", title:"Folk with Folks", kind:"hub", links:["puppetry","stories","stopmo","kit"], text:"A studio in Mumbai that turns Indian folk characters into kits you build, move and film."},
-  {id:"puppetry", title:"Indian puppetry", kind:"hub", links:["kathputli","tholu","togalu","fwf"], text:"Wooden dolls on strings in Rajasthan, painted leather shadows in the south. Each region tells its own stories its own way."},
-  {id:"kathputli", title:"Kathputli", kind:"craft", links:["puppetry","nagaur","amarsingh","kit"], text:"Rajasthan's string puppets. The name comes from kath (wood) and putli (doll). Heads are carved from wood, and the craft is often said to be a thousand years old, though scholars debate that.", src:["Wikipedia","https://en.wikipedia.org/wiki/Kathputli_(puppetry)"]},
-  {id:"nagaur", title:"Nagaur, Rajasthan", kind:"place", links:["kathputli","amarsingh"], text:"Many kathputli families, from the Bhat and Nat communities, come from this district. They traditionally travelled from place to place with their shows.", src:["World Encyclopedia of Puppetry Arts","https://wepa.unima.org/en/?p=3094"]},
-  {id:"amarsingh", title:"Amar Singh Rathore", kind:"person", links:["nagaur","kathputli","agrafort"], year:1640, when:"17th century", text:"A Rajput prince of Nagaur in the time of the emperor Shah Jahan, and the great hero of kathputli shows. His story ends in betrayal by a rival.", src:["World Encyclopedia of Puppetry Arts","https://wepa.unima.org/en/?p=3094"]},
-  {id:"agrafort", title:"Agra Fort", kind:"building", art:"fort", links:["amarsingh"], text:"In one telling, Amar Singh fled the whole Mughal force by escaping over these ramparts. Other tellings say he was caught. Folk stories change with the teller.", src:["Deccan Herald","https://www.deccanherald.com/content/381925/puppets-recount-stories-rajput-valour.html"]},
-  {id:"tholu", title:"Tholu Bommalata", kind:"craft", links:["puppetry","andhra","togalu","lepakshi"], text:"Leather shadow theatre. The puppets are often 1 to 2 metres tall, cut from hide, painted, and lit from behind a screen.", src:["Wikipedia","https://en.wikipedia.org/wiki/Tholu_bommalata"]},
-  {id:"andhra", title:"Andhra Pradesh and Telangana", kind:"place", links:["tholu","lepakshi"], text:"Where Tholu Bommalata is performed. The puppeteers make their own puppets."},
-  {id:"lepakshi", title:"Lepakshi temple", kind:"building", art:"temple", links:["tholu","andhra","hampi"], year:1530, when:"c. 1530", text:"The Veerabhadra temple is famous for its painted ceilings from the Vijayanagara period. One study says the figures look like Tholu Bommalata puppets, and that the painters may have inspired the puppet makers.", src:["Noopura Bhramari","https://www.noopurabhramari.com/wp-content/uploads/2022/07/Painted-stories-of-Lepakshi.pdf"]},
-  {id:"togalu", title:"Togalu Gombeyata", kind:"craft", links:["puppetry","tholu"], text:"Karnataka's leather shadow puppets. The name means \"a play of leather dolls\" in Kannada.", src:["Wikipedia","https://en.wikipedia.org/wiki/Togalu_gombeyaata"]},
-  {id:"stories", title:"Old Indian stories", kind:"hub", links:["panchatantra","chanakya","tenali","sanchi","fwf"], text:"Fables, statecraft and clever advisers. Told aloud, carved in stone, copied onto palm leaves."},
-  {id:"panchatantra", title:"Panchatantra", kind:"story", links:["stories","kalila"], year:300, when:"c. 300 CE (dates disputed)", text:"Animal fables about living wisely. Scholars disagree on when it was first written down. It is called one of India's most translated works."},
-  {id:"kalila", title:"Kalila wa Dimna", kind:"story", links:["panchatantra","burzoy"], year:750, when:"c. 750 CE", text:"The Arabic version of the Panchatantra by Ibn al-Muqaffa. Most old European versions of the fables come from it.", src:["Institute of Ismaili Studies","https://www.iis.ac.uk/scholarly-contributions/kalila-wa-dimna/"]},
-  {id:"burzoy", title:"Burzoy", kind:"person", links:["kalila"], year:570, when:"6th century CE", text:"A physician at the Persian court who translated the Panchatantra into Pahlavi for King Khusraw Anushirwan. That translation is lost, but the Arabic one made from it survives.", src:["Institute of Ismaili Studies","https://www.iis.ac.uk/scholarly-contributions/kalila-wa-dimna/"]},
-  {id:"chanakya", title:"Chanakya", kind:"person", links:["stories","chandragupta","arthashastra","kit","niti"], year:-320, when:"4th century BCE", text:"The teacher who, legend says, guided Chandragupta Maurya to a throne. Most of what we know about his life comes from stories told much later.", src:["World History Encyclopedia","https://www.worldhistory.org/Kautilya/"]},
-  {id:"chandragupta", title:"Chandragupta Maurya", kind:"person", links:["chanakya","pillars","ashoka"], text:"Founder of the Maurya empire. Stories pair him with Chanakya as pupil and guide.", src:["Wikipedia","https://en.wikipedia.org/wiki/Chandragupta_Maurya"]},
-  {id:"pillars", title:"The 80-pillar hall, Patna", kind:"building", art:"pillars", links:["chandragupta","ashoka"], year:-300, when:"c. 300 BCE", text:"The remains of a great sandstone hall in Pataliputra, the old city under today's Patna. Nobody is sure what it was for. Archaeologists began digging here again in December 2024.", src:["Wikipedia","https://en.wikipedia.org/wiki/Kumhrar"]},
-  {id:"ashoka", title:"Ashoka", kind:"person", links:["chandragupta","sanchi","pillars"], text:"The Maurya emperor who ordered the first brick stupa at Sanchi.", src:["Wikipedia","https://en.wikipedia.org/wiki/Sanchi"]},
-  {id:"sanchi", title:"Great Stupa, Sanchi", kind:"building", art:"stupa", links:["ashoka","stories"], year:-250, when:"3rd century BCE", text:"Ashoka's brick dome, later given four carved stone gateways called toranas. They are covered in stories, like a comic strip in stone. The stepped arch we draw everywhere is a torana too.", src:["Wikipedia","https://en.wikipedia.org/wiki/Sanchi"]},
-  {id:"tenali", title:"Tenali Rama", kind:"person", links:["stories","krishna"], text:"A Telugu poet at the Vijayanagara court, one of its eight great poets, and the hero of countless tales about quick wit.", src:["Wikipedia","https://en.wikipedia.org/wiki/Tenali_Rama"]},
-  {id:"krishna", title:"Krishnadevaraya", kind:"person", links:["tenali","hampi"], year:1509, when:"ruled 1509 to 1529", text:"The Vijayanagara emperor whose court had eight star poets, Tenali Rama among them.", src:["Wikipedia","https://en.wikipedia.org/wiki/Krishnadevaraya"]},
-  {id:"hampi", title:"Stone chariot, Hampi", kind:"building", art:"chariot", links:["krishna","kit","lepakshi"], text:"A shrine carved as a chariot, in the Vitthala temple. Some date it to Krishnadevaraya's time, others a century earlier. Our kit box is a chariot too.", src:["Incredible India","https://www.incredibleindia.gov.in/en/karnataka/hampi/vitthala-temple-complex"]},
-  {id:"arthashastra", title:"Arthashastra", kind:"story", links:["chanakya","mysore"], year:1905, when:"found again in 1905", text:"A Sanskrit book on running a state, credited by tradition to Chanakya (Kautilya). Many scholars think several authors wrote it over centuries. It was identified in 1905 by R. Shamasastry among palm-leaf manuscripts in Mysore.", src:["Wikipedia","https://en.wikipedia.org/wiki/R._Shamasastry"]},
-  {id:"mysore", title:"Oriental Library, Mysuru", kind:"building", art:"library", links:["arthashastra"], year:1891, when:"founded 1891", text:"Now called the Oriental Research Institute. The palm-leaf Arthashastra is kept here.", src:["Wikipedia","https://en.wikipedia.org/wiki/R._Shamasastry"]},
-  {id:"stopmo", title:"Stop-motion", kind:"hub", links:["kingkong","plasticine","armature","fwf"], text:"Move a puppet a tiny bit, take a photo, repeat. Play the photos fast and it comes alive."},
-  {id:"kingkong", title:"King Kong (1933)", kind:"story", links:["stopmo","armature"], year:1933, when:"1933", text:"Mostly animated with puppets about 18 inches tall, on metal skeletons designed by Willis O'Brien.", src:["Wikipedia","https://en.wikipedia.org/wiki/King_Kong_(1933_film)"]},
-  {id:"plasticine", title:"Plasticine", kind:"craft", links:["stopmo","bath","kit"], year:1897, when:"c. 1897", text:"A modelling clay that never dries, made by art teacher William Harbutt for his students. Germany credits an earlier inventor, Franz Kolb.", src:["Wikipedia","https://en.wikipedia.org/wiki/Plasticine"]},
-  {id:"bath", title:"Bath, England", kind:"place", links:["plasticine"], text:"Where Harbutt taught. Plasticine was made at nearby Bathampton from 1900 until 1983.", src:["Wikipedia","https://en.wikipedia.org/wiki/Plasticine"]},
-  {id:"armature", title:"Armature", kind:"craft", links:["stopmo","kingkong","kit"], text:"The skeleton inside a puppet. It holds a pose so you can take the next photo."},
-  {id:"kit", title:"Chanakya's Kit of Wit", kind:"ours", links:["fwf","chanakya","armature","plasticine","kathputli","hampi","niti"], text:"Our first kit: a chariot-shaped box holding a wire skeleton, oil-based clay, fabric and a stage, so you can build Chanakya and film him. Not on sale yet.", src:["Join the waitlist","./#waitlist"]},
-  {id:"niti", title:"NITI", kind:"ours", links:["kit","chanakya"], text:"The card game in the kit. One question, over and over: help yourself, or help everyone?"}
-];
-// building silhouettes, drawn in a 40 x 40 box centred on 0,0
-const ART = {
-  stupa: "M-15 10A15 15 0 0 1 15 10ZM-17 10H17V14H-17ZM-4 -5H4V-9H-4ZM-1 -9H1V-15H-1Z",
-  pillars: "M-16 -11H16V-7H-16ZM-14 -7H-10V11H-14ZM-6 -7H-2V11H-6ZM2 -7H6V11H2ZM10 -7H14V11H10ZM-17 11H17V14H-17Z",
-  temple: "M-15 14V2H-11L-8 -5H-5L-3 -13H3L5 -5H8L11 2H15V14H4V6H-4V14Z",
-  fort: "M-16 14V-8H-12V-4H-9V-8H-5V-1H5V-8H9V-4H12V-8H16V14H4V8A4 4 0 0 0 -4 8V14Z",
-  chariot: "M-12 4V-5H-9L-6 -13H6L9 -5H12V4ZM-15 4H15V7H-15ZM-9 7A4 4 0 1 0 -8.9 7ZM9 7A4 4 0 1 0 9.1 7Z",
-  library: "M-16 -4L0 -14L16 -4ZM-14 -4H-10V10H-14ZM-2 -4H2V10H-2ZM10 -4H14V10H10ZM-17 10H17V14H-17Z"
+const {regions: R, topics: N, words: W} = window.MAP, $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+const byId = Object.fromEntries(N.map(n => [n.id, n])), near = Object.fromEntries(N.map(n => [n.id, new Set(n.links)]));
+for (const n of N) { if (n.id !== n.region) near[n.id].add(n.region); for (const l of near[n.id]) near[l].add(n.id); }
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, phone = matchMedia("(max-width: 820px)");
+
+// drawings sit in a 40 x 40 box centred on 0,0. Classes are brand colours: t m n g r w k (ink) o (no fill)
+const head = '<circle class="t" cy="-3" r="7"/><path class="n" d="M-13 15Q-12 5 0 5T13 15Z"/>';
+const ICO = {
+  torana: '<path class="t" d="M-15 15V-3H-9V-9H-3V-14H3V-9H9V-3H15V15H9V3H4V-2H-4V3H-9V15Z"/><circle class="m" cy="9" r="4"/>',
+  box: '<path class="n" d="M-15 -6H15V8H-15Z"/><path class="m" d="M-15 -6L-10 -13H10L15 -6Z"/><circle class="t" cx="-8" cy="9" r="5"/><circle class="t" cx="8" cy="9" r="5"/>',
+  cards: '<rect class="n" x="-13" y="-11" width="15" height="21" rx="2" transform="rotate(-14)"/><rect class="w" x="-4" y="-11" width="15" height="21" rx="2" transform="rotate(10)"/><circle class="t" cx="4" cy="1" r="4"/>',
+  chariot: '<path class="t" d="M-11 4V-5H-9L-5 -14H5L9 -5H11V4Z"/><path class="m" d="M-15 4H15V7H-15Z"/><circle class="w" cx="-8" cy="11" r="4.5"/><circle class="w" cx="8" cy="11" r="4.5"/><path class="o" d="M-8 7V15M-12 11H-4M8 7V15M4 11H12"/>',
+  sage: '<path class="k" d="M4 -9Q13 -12 11 -1Q9 -6 4 -6Z"/>' + head + '<path class="m" d="M-9 7L7 15H-13Q-12 9 -9 7Z"/>',
+  king: head + '<path class="m" d="M-8 -7V-15L-4 -11L0 -16L4 -11L8 -15V-7Z"/>',
+  poet: head + '<path class="g" d="M-9 -6Q-9 -14 0 -14T9 -6Q0 -10 -9 -6Z"/><path class="w" d="M5 13L13 0L15 2L8 14Z"/>',
+  traveller: head + '<path class="r" d="M-12 -6H12L6 -9Q5 -14 0 -14T-6 -9Z"/><path class="o" d="M14 -4V15"/>',
+  cloth: '<path class="m" d="M-14 -11H14V11Q9 15 5 11T-4 11T-14 11Z"/><path class="t" d="M-14 -11H14V-6H-14Z"/><circle class="t" cx="-7" cy="2" r="2.5"/><circle class="t" cx="1" cy="2" r="2.5"/><circle class="t" cx="9" cy="2" r="2.5"/>',
+  puppet: '<path class="o" d="M-12 -15H12M0 -15V-9M-10 -15L-9 2M10 -15L9 2"/><circle class="t" cy="-5" r="4.5"/><path class="m" d="M-5 -8Q0 -14 5 -8Z"/><path class="n" d="M-4 0H4L9 15H-9Z"/><path class="o" d="M-4 1L-9 3M4 1L9 3"/>',
+  shadow: '<rect class="m" x="-15" y="-13" width="30" height="25" rx="2"/><circle class="k" cx="-1" cy="-5" r="3.5"/><path class="k" d="M-5 -1H3L7 10H-8ZM3 0L10 -7L9 -8L2 -2Z"/>',
+  lamp: '<path class="t" d="M-14 2H14Q11 12 0 12T-14 2Z"/><path class="m" d="M0 -14Q8 -4 0 1Q-8 -4 0 -14Z"/>',
+  tent: '<path class="m" d="M0 -13L16 12H-16Z"/><path class="t" d="M0 -13L5 12H-5Z"/><path class="t" d="M0 -13V-17L6 -15L0 -13"/>',
+  fort: '<path class="t" d="M-16 14V-8H-12V-4H-9V-8H-5V-1H5V-8H9V-4H12V-8H16V14Z"/><path class="k" d="M-4 14V8A4 4 0 0 1 4 8V14Z"/>',
+  book: '<path class="t" d="M-16 -9Q-7 -13 0 -8Q7 -13 16 -9V11Q7 7 0 12Q-7 7 -16 11Z"/><path class="w" d="M-13 -7Q-6 -10 0 -5Q6 -10 13 -7V7Q6 4 0 9Q-6 4 -13 7Z"/><path class="o" d="M0 -5V9M-10 -3L-4 -2M-10 1L-4 2M10 -3L4 -2M10 1L4 2"/>',
+  lion: '<circle class="r" r="13"/><circle class="m" cy="1" r="8.5"/><circle class="k" cx="-3" r="1"/><circle class="k" cx="3" r="1"/><path class="o" d="M-2 4H2L0 6V8"/>',
+  elephant: '<path class="n" d="M-14 13V-1Q-14 -10 -3 -10H5Q14 -10 14 0V10Q14 13 11 12V4L8 3V13H3V6H-5V13Z"/><path class="t" d="M-8 -10H3V-1H-8Z"/><circle class="w" cx="9" cy="-4" r="1.3"/>',
+  river: '<circle class="w" r="14"/><path class="n" d="M-13 -4Q-7 -9 0 -4T13 -4L14 2Q7 7 0 2T-14 2Z"/><path class="o" d="M-10 7Q-5 3 0 7T10 7"/>',
+  tree: '<path class="r" d="M-3 15V1H3V15Z"/><circle class="g" cx="-6" cy="-4" r="8"/><circle class="g" cx="6" cy="-4" r="8"/><circle class="g" cy="-9" r="7"/><path class="w" d="M-4 -5H4V2L2 0L0 3L-2 0L-4 2Z"/>',
+  bird: '<path class="g" d="M-10 0Q-9 -11 1 -10Q8 -9 9 -4L15 -2L9 0Q7 9 -3 9L-15 14Z"/><path class="m" d="M-6 1Q-2 -5 4 0Q0 6 -6 1Z"/><circle class="k" cx="4" cy="-5" r="1.2"/><path class="o" d="M-1 9V14M3 8V14"/>',
+  bow: '<path class="m" d="M-6 -15Q16 0 -6 15L-4 11Q8 0 -4 -11Z"/><path class="o" d="M-6 -15V15M-13 0H12M8 -3L13 0L8 3"/>',
+  library: '<path class="t" d="M-16 -4L0 -14L16 -4Z"/><path class="w" d="M-14 -4H-10V10H-14ZM-2 -4H2V10H-2ZM10 -4H14V10H10Z"/><path class="n" d="M-17 10H17V14H-17Z"/>',
+  coins: '<ellipse class="m" cy="9" rx="12" ry="5"/><ellipse class="m" cy="4" rx="12" ry="5"/><ellipse class="m" cy="-1" rx="12" ry="5"/><circle class="m" cx="4" cy="-10" r="5"/>',
+  pillars: '<path class="m" d="M-16 -11H16V-7H-16Z"/><path class="t" d="M-14 -7H-10V11H-14ZM-6 -7H-2V11H-6ZM2 -7H6V11H2ZM10 -7H14V11H10Z"/><path class="m" d="M-17 11H17V14H-17Z"/>',
+  lioncap: '<circle class="m" cx="-7" cy="-7" r="6"/><circle class="m" cx="7" cy="-7" r="6"/><circle class="m" cy="-8" r="7"/><circle class="k" cx="-2" cy="-8" r="1"/><circle class="k" cx="2" cy="-8" r="1"/><path class="t" d="M-12 0H12V6H-12Z"/><circle class="w" cy="3" r="2"/><path class="m" d="M-10 6H10Q9 14 5 15H-5Q-9 14 -10 6Z"/>',
+  palmleaf: '<path class="m" d="M-17 -9H17V-3H-17ZM-17 -1H17V5H-17ZM-17 7H17V13H-17Z"/><path class="o" d="M-12 -6H-3M4 -6H12M-12 2H-3M4 2H12M-12 10H-3M4 10H12M0 -12V15"/>',
+  ring: '<circle class="o" cy="4" r="9.5" style="stroke-width:4"/><circle class="o" cy="4" r="9.5" style="stroke:var(--marigold);stroke-width:2"/><path class="t" d="M-7 -12H7V-3H-7Z"/><path class="o" d="M-3 -7.5H3"/>',
+  temple: '<path class="m" d="M-15 14V3H-11L-8 -4H-5L-3 -13H3L5 -4H8L11 3H15V14Z"/><path class="t" d="M0 -13V-18L6 -16L0 -14"/><path class="k" d="M-4 14V6H4V14Z"/>',
+  stupa: '<path class="t" d="M-14 10A14 14 0 0 1 14 10Z"/><path class="m" d="M-17 10H17V14H-17ZM-4 -4H4V-8H-4Z"/><path class="o" d="M0 -8V-16M-4 -11H4M-3 -14H3"/>',
+  cave: '<path class="r" d="M-17 14Q-16 -12 0 -13T17 14Z"/><path class="k" d="M-12 14V6A3.5 3.5 0 0 1 -5 6V14ZM5 14V6A3.5 3.5 0 0 1 12 6V14Z"/><path class="m" d="M-4 14V2A4 4 0 0 1 4 2V14Z"/>',
+  stepwell: '<path class="m" d="M-17 -11H17V-6H12V-1H8V4H4V13H-4V4H-8V-1H-12V-6H-17Z"/><path class="n" d="M-4 7H4V13H-4Z"/><path class="o" d="M-12 -6H12M-8 -1H8M-4 4H4"/>',
+  wheel: '<circle class="m" r="15"/><circle class="w" r="10.5"/><path class="o" d="M0 -10V10M-10 0H10M-7 -7L7 7M7 -7L-7 7"/><circle class="t" r="4"/>',
+  garland: '<path class="o" d="M-12 -12Q-16 14 0 14T12 -12"/>' + [[-12,-11],[-13,-3],[-10,6],[-4,12],[4,12],[10,6],[13,-3],[12,-11]].map(([x, y], i) => `<circle class="${i % 2 ? "m" : "t"}" cx="${x}" cy="${y}" r="4"/>`).join(""),
+  camera: '<path class="n" d="M-15 -7H-6L-3 -11H5L8 -7H15V10H-15Z"/><circle class="w" cx="1" cy="1" r="7"/><circle class="t" cx="1" cy="1" r="3.5"/><circle class="m" cx="-11" cy="-3" r="1.6"/>',
+  zoetrope: '<ellipse class="r" cy="6" rx="14" ry="5"/><path class="t" d="M-14 -8V6Q0 14 14 6V-8Z"/><ellipse class="w" cy="-8" rx="14" ry="4.5"/><path class="o" d="M-9 -1V6M-3 1V8M3 1V8M9 -1V6M0 11V16"/>',
+  clay: '<path class="t" d="M-13 5Q-15 -5 -6 -8Q0 -14 7 -8Q15 -5 13 4Q12 12 0 12T-13 5Z"/><path class="o" d="M-5 -1Q-1 -5 3 -1M-6 3Q-1 -2 4 3M-5 7Q-1 3 3 7"/>',
+  armature: '<g class="i-line"><circle class="m" cy="-11" r="4"/><path d="M0 -7V4M0 -4L-9 2M0 -4L9 -9M0 4L-6 14M0 4L6 14"/></g><circle class="t" cy="4" r="2.2"/><circle class="t" cy="-4" r="2.2"/>',
+  reel: '<circle class="n" r="14"/><circle class="w" cy="-7" r="3.6"/><circle class="w" cx="7" r="3.6"/><circle class="w" cx="-7" r="3.6"/><circle class="w" cy="7" r="3.6"/><circle class="m" r="2"/>',
+  ape: '<path class="k" d="M-13 14V3Q-13 -4 -7 -5Q-7 -14 0 -14T7 -5Q13 -4 13 3V14Z"/><ellipse class="r" cy="-6" rx="5" ry="6"/><circle class="w" cx="-2" cy="-8" r="1.2"/><circle class="w" cx="2" cy="-8" r="1.2"/><path class="r" d="M-6 14V4Q0 0 6 4V14Z"/>',
+  block: '<path class="r" d="M-5 -14H5V-5H-5Z"/><path class="m" d="M-14 -5H14V4H-14Z"/><path class="t" d="M-14 7H-6V14H-14ZM-4 7H4V14H-4ZM6 7H14V14H6Z"/>',
+  warli: '<circle class="r" r="16"/><g style="stroke:var(--paper);fill:var(--paper)"><circle cy="-10" r="2.5"/><path d="M-5 -6H5L0 0ZM0 0L5 6H-5Z"/><path class="o" d="M-5 -6L-10 -1M5 -6L10 -11M-3 6L-5 12M3 6L5 12"/></g>',
+  fish: '<path class="t" d="M-8 0Q0 -12 13 0Q0 12 -8 0Z"/><path class="m" d="M-8 0L-16 -8V8Z"/><path class="o" d="M1 -6Q-2 0 1 6M5 -5Q2 0 5 5"/><circle class="w" cx="8" cy="-1" r="1.7"/>',
+  scroll: '<path class="w" d="M-12 -9H12V10H-12Z"/><path class="t" d="M-15 -13H15V-8H-15ZM-15 9H15V14H-15Z"/><circle class="m" cx="-5" r="3.5"/><path class="g" d="M1 5L6 -4L10 5Z"/>',
+  horse: '<path class="t" d="M-11 14V1Q-10 -3 -4 -3L1 -15L4 -12L10 -9L9 -6L4 -7L5 2V14H1V6H-6V14Z"/><path class="m" d="M-6 -3H3V2H-6Z"/><circle class="k" cx="4" cy="-10" r="1"/>',
+  top: '<path class="t" d="M-12 -4Q0 -10 12 -4Q9 7 0 14Q-9 7 -12 -4Z"/><path class="m" d="M-11 0Q0 -5 11 0L9 4Q0 0 -9 4Z"/><path class="g" d="M-2 -15H2V-7H-2Z"/>'
 };
-const byId = Object.fromEntries(N.map(n => [n.id, n]));
-for (const n of N) for (const l of n.links) console.assert(byId[l]?.links.includes(n.id), "link must exist both ways: " + n.id + " and " + l);
+for (const n of N) console.assert(ICO[n.ico], "no drawing called " + n.ico);
+const MOTIF = {
+  sun: '<circle r="4"/><path d="M0 -10V-7M0 7V10M-10 0H-7M7 0H10M-7 -7L-5 -5M5 5L7 7M-7 7L-5 5M5 -5L7 -7" stroke="currentColor" stroke-width="2"/>',
+  buti: '<ellipse cy="-6" rx="2.4" ry="4.5"/><ellipse cy="6" rx="2.4" ry="4.5"/><ellipse cx="-6" rx="4.5" ry="2.4"/><ellipse cx="6" rx="4.5" ry="2.4"/>',
+  leaf: '<path d="M0 -10Q9 0 0 10Q-9 0 0 -10Z"/>', diamond: '<path d="M0 -9L9 0L0 9L-9 0Z"/>', dot: '<circle r="5"/><circle cx="11" r="2"/><circle cx="-11" r="2"/>'
+};
 
-const svg = document.getElementById("mp-svg"), NS = "http://www.w3.org/2000/svg";
+// every Indian word or name becomes italic, with its Wikipedia page
+const esc = t => t.replace(/[&<>"]/g, c => "&#" + c.charCodeAt() + ";");
+const wordRe = new RegExp("(?<![\\p{L}-])(" + Object.keys(W).sort((a, b) => b.length - a.length).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")(?![\\p{L}])", "gu");
+const rich = t => esc(t).replace(wordRe, w => `<a class="hi" href="https://en.wikipedia.org/wiki/${encodeURIComponent(W[w])}" target="_blank" rel="noopener">${w}</a>`);
+const slant = t => esc(t).replace(wordRe, '<span class="hi">$1</span>');
 
-const els = {};
-for (const n of N) {
-  const g = document.createElementNS(NS, "g");
-  g.setAttribute("class", "mp-node k-" + n.kind); g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.setAttribute("aria-label", n.title);
-  g.innerHTML = '<circle/>' + (n.art ? '<path class="mp-art" d="' + ART[n.art] + '"/>' : '') + '<text></text>';
-  // long names break onto two lines
-  const w = n.title.split(" "), cut = n.title.length > 14 ? Math.ceil(w.length / 2) : w.length;
-  [w.slice(0, cut), w.slice(cut)].forEach((l, i) => { if (!l.length) return; const t = document.createElementNS(NS, "tspan"); t.setAttribute("x", 0); t.setAttribute("dy", i * 16); t.textContent = l.join(" "); g.lastChild.append(t); });
-  g.addEventListener("click", () => pick(n.id));
-  g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(n.id); } });
-  svg.append(g); els[n.id] = g;
+// ---- draw the world. Land centres: [desktop, phone]
+const LAND = {fwf: [[0, 0], [0, 1010]], puppetry: [[-960, 0], [-430, -1010]], stories: [[-510, -715], [430, -1010]], maurya: [[510, -715], [-430, -335]], stone: [[960, 0], [430, -335]], stopmo: [[510, 715], [430, 340]], folkart: [[-510, 715], [-430, 340]]};
+const svg = $("mp-svg"), stage = $("mp-stage"), els = {};
+let P = {}, here, cam, world;
+const make = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
+function scallop(cx, cy, rx, ry, n) {
+  let d = ""; for (let i = 0; i <= n; i++) { const a = i / n * 2 * Math.PI, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry; d += i ? `A${rx * 2.9 / n} ${rx * 2.9 / n} 0 0 1 ${x} ${y}` : `M${x} ${y}`; } return d + "Z";
 }
-
-let trail = [], here, tour;
-function go(id) {
-  here = id;
-  const small = innerWidth <= 820, f = byId[id], near = f.links, pos = {[id]: [0, 0]};
-  svg.setAttribute("viewBox", small ? "-190 -260 380 520" : "-430 -310 860 620");
-  const ring = (ids, rx, ry, turn) => ids.forEach((l, i) => { const a = i / ids.length * 2 * Math.PI + turn; pos[l] = [Math.cos(a) * rx, Math.sin(a) * ry]; });
-  ring(near, small ? 125 : 200, small ? 185 : 150, -Math.PI / 2);
-  // second ring: where you could go after that. Phones have no room for it.
-  const far = small ? [] : [...new Set(near.flatMap(l => byId[l].links))].filter(x => !(x in pos)).slice(0, 10);
-  ring(far, 365, 265, -Math.PI / 2 + Math.PI / Math.max(far.length, 1));
-  const edges = document.createElementNS(NS, "g"); edges.setAttribute("class", "mp-edges");
-  svg.querySelector(".mp-edges")?.remove(); svg.prepend(edges);
-  for (const [a, b] of [...near.map(l => [id, l]), ...far.map(l => [near.find(x => byId[x].links.includes(l)), l])]) {
-    const ln = document.createElementNS(NS, "line"); ln.setAttribute("class", "mp-edge");
-    ln.setAttribute("x1", pos[a][0]); ln.setAttribute("y1", pos[a][1]); ln.setAttribute("x2", pos[b][0]); ln.setAttribute("y2", pos[b][1]);
-    edges.append(ln);
+const bend = (a, b, k = .16) => { const mx = (a[0] + b[0]) / 2 - (b[1] - a[1]) * k, my = (a[1] + b[1]) / 2 + (b[0] - a[0]) * k; return `M${a}Q${mx} ${my} ${b}`; };
+function draw() {
+  svg.innerHTML = ""; P = {};
+  const c = Object.fromEntries(R.map(r => [r.id, LAND[r.id][phone.matches ? 1 : 0]]));
+  world = phone.matches ? {x: 0, y: 190, w: 1760, h: 3140} : {x: 0, y: 0, w: 2860, h: 2140};
+  const bg = make("g", {"aria-hidden": "true"}, svg);
+  // roads from each land to our own, then the lands
+  for (const r of R) if (r.id !== "fwf") make("path", {class: "road", d: bend(c[r.id], c.fwf)}, bg);
+  if (!phone.matches) [["elephant", -1190, -800], ["tree", 1190, -800], ["horse", -1190, 830], ["lamp", 1190, 800]].forEach(([i, x, y]) => make("g", {class: "ico", opacity: .3, transform: `translate(${x} ${y}) scale(6)`}, bg).innerHTML = ICO[i]);
+  for (const r of R) {
+    const [x, y] = c[r.id], small = r.id === "fwf", rx = small ? 300 : 405, ry = small ? 235 : 300, col = `var(--${r.color})`;
+    make("path", {class: "land", fill: "var(--paper)", d: scallop(x, y, rx, ry, small ? 22 : 30)}, bg);
+    make("path", {fill: col, opacity: .2, d: scallop(x, y, rx, ry, small ? 22 : 30)}, bg);
+    make("ellipse", {class: "land-in", stroke: col, cx: x, cy: y, rx: rx - 6, ry: ry - 6}, bg);
+    const g = make("g", {style: `color:${col}`, fill: "currentColor", opacity: .3}, bg);
+    for (let i = -7; i <= 7; i++) for (let j = -5; j <= 5; j++) {
+      const dx = i * 58 + (j & 1 ? 29 : 0), dy = j * 52; if ((dx / (rx - 30)) ** 2 + (dy / (ry - 30)) ** 2 < 1) make("g", {transform: `translate(${x + dx} ${y + dy}) scale(.7)`}, g).innerHTML = MOTIF[r.motif];
+    }
+    const kids = N.filter(n => n.region === r.id && n.id !== r.id); P[r.id] = [x, y - 30];
+    kids.forEach((n, i) => { const a = (i + (small ? 0 : .5)) / kids.length * 2 * Math.PI - Math.PI / 2, f = kids.length > 6 && i % 2 ? .76 : 1; P[n.id] = [x + Math.cos(a) * (small ? 205 : 318) * f, y - 14 + Math.sin(a) * (small ? 150 : 222) * (f < 1 && Math.sin(a) < 0 ? .8 : 1)]; });
+    for (const n of kids) make("path", {class: "twig", d: bend(P[r.id], P[n.id], .08)}, bg);
   }
+  make("g", {id: "mp-hot"}, svg);
   for (const n of N) {
-    const g = els[n.id], p = pos[n.id];
-    g.classList.toggle("is-focus", n.id === id);
-    const rad = (n.id === id ? 34 : near.includes(n.id) ? 17 : 10) * (n.art && n.id !== id ? 1.3 : 1);
-    g.querySelector("circle").setAttribute("r", rad);
-    g.querySelector("text").setAttribute("y", rad + 17);
-    g.querySelector(".mp-art")?.setAttribute("transform", `scale(${rad / 24})`);
-    g.style.transform = p ? `translate(${p[0]}px,${p[1]}px)` : "translate(0px,0px) scale(0)";
-    g.style.opacity = p ? (far.includes(n.id) ? .6 : 1) : 0;
-    g.style.pointerEvents = p ? "" : "none";
-    g.setAttribute("tabindex", p ? "0" : "-1");
+    const hub = n.id === n.region, [x, y] = P[n.id], k = hub ? 1.75 : 1;
+    const g = els[n.id] = make("g", {class: "mp-node" + (hub ? " hub" : ""), transform: `translate(${x} ${y})`, tabindex: 0, role: "button", "aria-label": n.title}, svg);
+    g.innerHTML = `<circle class="disc" r="${26 * k}"/><g class="ico" transform="scale(${1.12 * k})">${ICO[n.ico]}</g><text></text>`;
+    // long names break onto two lines
+    const w = n.title.split(" "), cut = n.title.length > 13 && w.length > 1 ? Math.ceil(w.length / 2) : w.length;
+    g.lastChild.innerHTML = [w.slice(0, cut), w.slice(cut)].filter(l => l.length).map((l, i) => `<tspan x="0" dy="${i ? "1.05em" : 0}">${esc(l.join(" "))}</tspan>`).join("");
+    if (new RegExp(wordRe.source, "u").test(n.title) && !hub) g.lastChild.classList.add("hi");
+    g.lastChild.setAttribute("y", hub ? 0 : 43); if (hub) g.lastChild.style.transform = "translateY(calc(46px + var(--hub,1) * 30px))";
+    g.addEventListener("click", () => { if (!dragged) pick(n.id); });
+    g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(n.id); } });
   }
-  trail = trail.filter(t => t !== id).concat(id).slice(-6);
-  document.getElementById("mp-trail").innerHTML = "";
-  trail.forEach((t, i) => { const b = document.createElement("button"); b.textContent = byId[t].title; b.onclick = () => pick(t); document.getElementById("mp-trail").append(b, i < trail.length - 1 ? "→" : ""); });
-  document.getElementById("mp-meta").textContent = [f.kind === "ours" ? "In our kit" : f.kind, f.when].filter(Boolean).join(" · ");
-  document.getElementById("mp-title").textContent = f.title;
-  document.getElementById("mp-text").textContent = f.text;
-  document.getElementById("cm-topic").value = f.title;
-  const s = document.getElementById("mp-src"); s.innerHTML = "";
-  if (f.src) { const a = document.createElement("a"); a.href = f.src[1]; a.textContent = f.src[0]; if (!f.src[1].startsWith(".")) { a.target = "_blank"; a.rel = "noopener"; } s.append(f.src[1].startsWith(".") ? "" : "Source: ", a); }
-  const L = document.getElementById("mp-links"); L.innerHTML = "";
-  near.forEach(l => { const b = document.createElement("button"); b.textContent = byId[l].title + " →"; b.onclick = () => pick(l); L.append(b); });
-  document.querySelectorAll(".mp-tick").forEach(t => t.classList.toggle("on", t.dataset.id === id));
+  make("path", {class: "veil", id: "mp-veil", "fill-rule": "evenodd"}, svg); make("circle", {class: "halo", id: "mp-halo", r: 1}, svg);
 }
-function stop() { clearInterval(tour); tour = null; document.getElementById("mp-tour").textContent = "Travel through time"; }
-function pick(id) { stop(); go(id); history.replaceState(null, "", "#" + id); }
 
-const dated = N.filter(n => n.year != null).sort((a, b) => a.year - b.year), T = document.getElementById("mp-time");
-dated.forEach(n => { const b = document.createElement("button"); b.className = "mp-tick"; b.dataset.id = n.id; b.append(n.title, document.createElement("br"), n.when); b.onclick = () => { pick(n.id); svg.scrollIntoView({block: "center"}); }; T.append(b); });
-document.getElementById("mp-tour").onclick = e => {
-  if (tour) return stop();
-  let i = 0; const step = () => i < dated.length ? go(dated[i++].id) : stop();
-  step(); tour = setInterval(step, 6000); svg.scrollIntoView({block: "center"}); e.target.textContent = "Stop the journey";
+// ---- camera: centre x, y and width in map units
+const ratio = () => stage.clientHeight / stage.clientWidth;
+const whole = () => ({x: world.x, y: world.y, w: Math.max(world.w, world.h / ratio())});
+const spot = id => ({x: P[id][0], y: P[id][1] + 10, w: phone.matches ? (id === byId[id].region ? 660 : 400) : id === byId[id].region ? 960 : 640});
+function show(c) {
+  const max = whole().w, w = Math.min(max, Math.max(260, c.w)), h = w * ratio(), lim = (v, m) => Math.max(-m / 2, Math.min(m / 2, v));
+  cam = {x: lim(c.x, world.w), y: lim(c.y, world.h), w};
+  svg.setAttribute("viewBox", `${cam.x - w / 2} ${cam.y - h / 2} ${w} ${h}`);
+  const px = stage.clientWidth / w; svg.classList.toggle("zoomed-out", px < .66);
+  svg.style.setProperty("--hub", Math.max(.75, Math.min(2.6, 15 / 30 / px)));
+}
+let flight = 0;
+function fly(to, ms = 1500) {
+  const me = ++flight, from = {...cam}, t0 = performance.now(), end = {...to, w: Math.min(to.w, whole().w)};
+  // far trips rise up a little, so you see the land you are crossing
+  const lift = Math.min(1.1, Math.hypot(to.x - from.x, to.y - from.y) / 1600);
+  if (calm) ms = 0;
+  const tick = now => {
+    if (me !== flight) return; const t = Math.min(1, (now - t0) / (ms || 1)), e = t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
+    show({x: from.x + (end.x - from.x) * e, y: from.y + (end.y - from.y) * e, w: Math.exp(Math.log(from.w) + Math.log(end.w / from.w) * e + lift * Math.sin(Math.PI * e))});
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  setTimeout(() => { if (me === flight) { flight++; show(end); } }, ms + 60); // lands even if the browser stops drawing frames
+}
+
+// ---- the panel
+function fill(id) {
+  const f = byId[id], land = byId[f.region]; here = id;
+  for (const n of N) els[n.id].classList.toggle("is-focus", n.id === id);
+  $("mp-hot").innerHTML = ""; for (const l of near[id]) make("path", {class: "hot", d: bend(P[id], P[l], .1)}, $("mp-hot"));
+  $("mp-meta").textContent = [f === land ? "A land on the map" : land.title, f.when].filter(Boolean).join(" · ");
+  $("mp-title").innerHTML = rich(f.title); $("mp-text").innerHTML = rich(f.text); $("cm-topic").value = f.title;
+  const s = $("mp-src"); s.innerHTML = "";
+  if (f.src) { const own = f.src[1].startsWith("."), a = document.createElement("a"); a.href = f.src[1]; a.textContent = f.src[0]; if (!own) { a.target = "_blank"; a.rel = "noopener"; } s.append(own ? "" : "Source: ", a); }
+  $("mp-links").innerHTML = ""; for (const l of near[id]) { const b = document.createElement("button"); b.innerHTML = slant(byId[l].title); b.onclick = () => pick(l); $("mp-links").append(b); }
+  document.querySelectorAll(".mp-tick").forEach(t => { const on = t.dataset.id === id; t.classList.toggle("on", on); if (on) t.parentNode.scrollTo({left: t.offsetLeft - t.parentNode.offsetLeft - t.parentNode.clientWidth / 2 + 56, behavior: calm ? "auto" : "smooth"}); });
+  $("mp-panel").scrollTop = 0;
+}
+
+// ---- voice
+const audio = new Audio(); let voice = true;
+const say = id => { audio.src = `audio/map/${id}.mp3`; return audio.play(); };
+function hush() { audio.pause(); audio.onended = audio.onerror = null; $("mp-listen").textContent = "Listen"; }
+$("mp-listen").onclick = () => {
+  if (tour) stop(); if (!audio.paused) return hush();
+  audio.onended = hush; say(here).then(() => $("mp-listen").textContent = "Stop", hush);
 };
-matchMedia("(max-width: 820px)").addEventListener("change", () => go(here));
+$("mp-voice").onclick = e => { voice = !voice; audio.muted = !voice; e.target.textContent = "Voice: " + (voice ? "on" : "off"); e.target.setAttribute("aria-pressed", voice); };
 
-// first view appears in place; only later moves glide
-svg.classList.add("still"); go(byId[location.hash.slice(1)] ? location.hash.slice(1) : "fwf"); setTimeout(() => svg.classList.remove("still"), 50);
+// ---- the journey: fly there, light up the topic, carry the eye to the words, read them, move on
+const dated = N.filter(n => n.year != null).sort((a, b) => a.year - b.year);
+let tour = false, at = 0, paused = false, timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+function dim(on) { $("mp-veil").classList.toggle("on", on); $("mp-halo").classList.toggle("on", on); }
+function clear() { timers.forEach(clearTimeout); timers = []; hush(); dim(false); $("mp-panel").classList.remove("lit", "wait"); $("mp-dot").getAnimations().forEach(a => a.cancel()); }
+function stop() { clear(); tour = paused = false; $("mp-ctl").hidden = true; $("mp-tour").textContent = "Start the journey"; $("mp-pause").textContent = "Pause"; }
+function step() {
+  clear(); if (at >= dated.length) { stop(); return fly(whole()); }
+  const id = dated[at].id, [x, y] = P[id]; fill(id); fly(spot(id), 1900); $("mp-panel").classList.add("wait");
+  $("mp-veil").setAttribute("d", `M-3000 -3000H3000V3000H-3000ZM${x - 72} ${y + 12}a72 72 0 1 0 144 0a72 72 0 1 0 -144 0Z`);
+  $("mp-halo").setAttribute("cx", x); $("mp-halo").setAttribute("cy", y + 12); $("mp-halo").setAttribute("r", 72);
+  later(() => dim(true), calm ? 0 : 1700);
+  later(() => {
+    const w = $("mp-wrap").getBoundingClientRect(), a = els[id].getBoundingClientRect(), b = $("mp-title").getBoundingClientRect();
+    if (!calm) $("mp-dot").animate([{left: a.x + a.width / 2 - w.x + "px", top: a.y + a.height / 2 - w.y + "px", opacity: 1}, {left: b.x - w.x + "px", top: b.y + b.height / 2 - w.y + "px", opacity: 1}], {duration: 700, easing: "ease-in-out"});
+  }, 3000);
+  later(() => {
+    $("mp-panel").classList.remove("wait"); $("mp-panel").classList.add("lit");
+    const next = () => later(() => { at++; step(); }, 1300), read = () => { audio.onended = audio.onerror = null; later(next, byId[id].text.length * 65); };
+    audio.onended = next; audio.onerror = read; say(id).catch(e => { if (e.name !== "AbortError") read(); });
+  }, 3600);
+}
+$("mp-tour").onclick = () => {
+  if (tour) return stop();
+  stop(); tour = true; at = 0; $("mp-ctl").hidden = false; $("mp-tour").textContent = "Stop the journey";
+  $("mp-wrap").scrollIntoView({block: "start"}); step();
+};
+$("mp-next").onclick = () => { at++; resume(); step(); }; $("mp-prev").onclick = () => { at = Math.max(0, at - 1); resume(); step(); };
+function resume() { paused = false; $("mp-pause").textContent = "Pause"; }
+$("mp-pause").onclick = () => { if (paused) { resume(); return step(); } clear(); paused = true; $("mp-pause").textContent = "Carry on"; };
+
+function pick(id) { stop(); fill(id); fly(spot(id)); history.replaceState(null, "", "#" + id); }
+
+// ---- hands on the map: drag with a mouse, two fingers on a phone, so one finger still scrolls the page
+let dragged = false, grab, pinch;
+const zoom = k => { stop(); fly({...cam, w: cam.w * k}, 350); };
+$("mp-in").onclick = () => zoom(.65); $("mp-out").onclick = () => zoom(1.55); $("mp-all").onclick = () => { stop(); fly(whole()); };
+svg.addEventListener("pointerdown", e => { dragged = false; if (e.pointerType === "mouse" && e.button === 0) grab = {x: e.clientX, y: e.clientY, cam: {...cam}}; });
+addEventListener("pointermove", e => {
+  if (!grab) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y; if (!dragged && Math.hypot(dx, dy) < 5) return;
+  if (!dragged) { stop(); flight++; dragged = true; } const u = cam.w / stage.clientWidth; show({x: grab.cam.x - dx * u, y: grab.cam.y - dy * u, w: cam.w});
+});
+addEventListener("pointerup", () => grab = null);
+svg.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); stop(); flight++; show({...cam, w: cam.w * Math.exp(e.deltaY * .004)}); }, {passive: false});
+const two = t => ({x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2, d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)});
+svg.addEventListener("touchstart", e => { if (e.touches.length === 2) { e.preventDefault(); stop(); flight++; pinch = {...two(e.touches), cam: {...cam}}; } }, {passive: false});
+svg.addEventListener("touchmove", e => { if (!pinch || e.touches.length !== 2) return; e.preventDefault(); const n = two(e.touches), w = pinch.cam.w * pinch.d / n.d, u = w / stage.clientWidth; show({x: pinch.cam.x - (n.x - pinch.x) * u, y: pinch.cam.y - (n.y - pinch.y) * u, w}); }, {passive: false});
+svg.addEventListener("touchend", () => pinch = null);
+
+// ---- start
+$("mp-count").textContent = N.length;
+$("mp-hint").textContent = matchMedia("(pointer: coarse)").matches ? "Use two fingers to move the map." : "Drag to move, hold Ctrl and scroll to zoom.";
+for (const r of R) { const b = document.createElement("button"); b.className = "mp-chip"; b.type = "button"; b.innerHTML = `<i style="background:var(--${r.color})"></i>${slant(byId[r.id].title)}`; b.onclick = () => pick(r.id); $("mp-lands").append(b); }
+for (const n of dated) { const b = document.createElement("button"); b.className = "mp-tick"; b.dataset.id = n.id; b.innerHTML = slant(n.title) + "<br>" + esc(n.when); b.onclick = () => { pick(n.id); $("mp-wrap").scrollIntoView({block: "start"}); }; $("mp-time").append(b); }
+const first = byId[location.hash.slice(1)] ? location.hash.slice(1) : null;
+draw(); show(first ? spot(first) : whole()); fill(first || "fwf");
+phone.addEventListener("change", () => { stop(); draw(); show(spot(here)); fill(here); });
+addEventListener("resize", () => show(cam));
 
 document.getElementById("cm-form").addEventListener("submit", e => {
   e.preventDefault(); const d = new FormData(e.target);
