@@ -562,3 +562,7 @@ body[data-accent="terracotta"] { --accent-live: var(--terracotta); }
 body[data-accent="marigold"]   { --accent-live: var(--marigold); }
 body[data-accent="neem"]       { --accent-live: var(--neem); }
 body[data-accent="indigo"]     { --accent-live: var(--indigo); }
+
+/* backdrop.js draws the pointer; text fields keep the I-beam so typing stays easy */
+.own-pointer, .own-pointer * { cursor: none !important; }
+.own-pointer :is(textarea, input:not([type=range], [type=checkbox])) { cursor: text !important; }
