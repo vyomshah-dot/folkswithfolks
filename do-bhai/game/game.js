@@ -711,7 +711,7 @@ function begin(mode, cont){
   if(G.played && cont){ G.scene = 'play'; G.menu = null; camSnap = true; return; }
   G.played = true;
   G.mode = mode; G.scene = 'play'; G.menu = null; worldInit(); G.minute = 7*60; camSnap = true;
-  if(window.setCamera && !IS_TOUCH && (S.cam||'third') !== 'iso') setCamera(S.cam||'third', true);
+  if(window.setCamera && !IS_TOUCH) setCamera(S.cam||'third', true);
   if(cont && load()){ G.mode = mode; toast(`Welcome back. Day ${G.day}.`); return; }
   say([{ who:'kabir', title:'DO BHAI — The Invisible City', text:'Three months ago the Dhamangaon dam broke and the river took the village.\n\nArjun (15) and Kabir (9) got off the train at Churchgate with ₹300 and the address of the bungalow where Aai worked as a cook. The guard there said: "Woh chor thi. Bhaag gayi." (She was a thief. She ran.)\n\nNow home is a blue tarp behind Shanti Niwas chawl, a steel dabba for savings, and each other.' },
        { who:'arjun', title:'How the city works', text:'• Nobody sees street kids. Police only notice you when you do something VISIBLE: selling at signals, carrying contraband. Get noticed and you get ★ heat.\n• Work: boot polish (platform), coolie bags (train → taxi stand), gajra at RED lights, bottles → kabadi, bricks at the site, balloons on the beach, gully cricket at the maidan.\n• Any parked scooter, auto or taxi can be driven: F. M opens the city map; click it for GPS.\n• Eat and drink chai or you collapse. Deposit money at HOME. Pakya robs a brother he finds ALONE at night.\n• Gold ◆ markers are STORY MISSIONS. Follow the arrow and the minimap.' },
@@ -1085,7 +1085,7 @@ function renderWorld(t){
     if(M && M.guard) coneOnGround(M.guard, 5.2, .6, M.distract>0 ? 'rgba(255,220,120,.2)' : 'rgba(255,60,50,.38)');
     if(M && M.watch) for(const w of M.watch) coneOnGround(w, w.range||2.7, .62, w.alert > .2 ? 'rgba(255,60,50,.5)' : 'rgba(255,190,90,.34)');
     CITY.SUNS.forEach((q,i) => { if(!G.flags.suns || !onScreen(q[0],q[1])) return; const [sx,sy] = iso(q[0],q[1]); cx.save(); cx.translate(sx,sy); cx.scale(1,.5); cx.strokeStyle = G.suns[i] ? 'rgba(255,255,255,.3)' : 'rgba(255,246,215,.95)'; cx.lineWidth = 2.4; cx.beginPath(); cx.arc(0,0,8,0,7); for(let k=0;k<9;k++){ const a = k*.698; cx.moveTo(Math.cos(a)*12,Math.sin(a)*12); cx.lineTo(Math.cos(a)*19,Math.sin(a)*19); } cx.stroke(); cx.restore(); });
-    if(G.flood > .02){ cx.save(); setScreen(); cx.fillStyle = `rgba(62,74,70,${.55*G.flood})`; cx.fillRect(0,0,VW,VH); cx.restore(); setWorld(); }
+    if(G.flood > .02) for(let y=9;y<54;y++) for(let x=2;x<67;x++){ const d = CITY.waterDepth(x+.5,y+.5); if(d < .02 || block[y][x] || !onScreen(x,y)) continue; const [sx,sy] = iso(x,y); cx.fillStyle = `rgba(96,82,52,${Math.min(.72,.25+d*2.6)})`; cx.beginPath(); cx.moveTo(sx,sy); cx.lineTo(sx+32.5,sy+16.2); cx.lineTo(sx,sy+32.5); cx.lineTo(sx-32.5,sy+16.2); cx.fill(); if((x*7+y*3+Math.floor(t*2))%9===0){ cx.strokeStyle = 'rgba(230,235,230,.35)'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(sx-9,sy+15); cx.lineTo(sx+7,sy+15); cx.stroke(); } }
     if(M && M.holes) for(const q of M.holes) if(q.show && onScreen(q.x,q.y)){ const [sx,sy] = iso(q.x,q.y); cx.save(); cx.translate(sx,sy); cx.scale(1,.5); for(let k=0;k<3;k++){ cx.strokeStyle = `rgba(235,245,245,${.75-k*.2})`; cx.lineWidth = 2; cx.beginPath(); cx.arc(0,0,7+k*8,t*5+k*2,t*5+k*2+4.4); cx.stroke(); } cx.restore(); }
     if(G.race) groundRing({x:G.race.T.cps[Math.min(G.race.cp,G.race.T.cps.length-1)][0]+1,y:G.race.T.cps[Math.min(G.race.cp,G.race.T.cps.length-1)][1]}, 'rgba(255,122,58,1)', t); if(G.fare) groundRing(G.fare.at, 'rgba(74,222,128,1)', t);
     if(M && M.w && M.w.lookDir) coneOnGround({x:M.w.x,y:M.w.y,fx:M.w.lookDir[0],fy:M.w.lookDir[1]}, 4.5, .99, 'rgba(255,120,200,.35)');
@@ -1381,7 +1381,7 @@ function drawTitle(t){
   const pa = portraitImg('arjun'), pk = portraitImg('kabir');
   if(pa && pa.naturalWidth && VW > 1100){ const s2 = Math.min(VH*.55, 420); cx.save(); cx.globalAlpha = .96; cx.drawImage(pa, VW - s2*1.7, VH - s2 - 10, s2, s2); cx.drawImage(pk, VW - s2*1.02, VH - s2*.86 - 10, s2*.86, s2*.86); cx.restore(); }
   drawMenu(t);
-  txt(IS_TOUCH ? 'v0.6 · Tap to choose · Play in landscape' : 'v0.6 · V: camera · Gamepad supported', x0, VH-26, 11, 'rgba(246,234,210,.4)', 'left', 600);
+  txt(IS_TOUCH ? 'v0.7 · Tap to choose · Play in landscape' : 'v0.7 · V: camera · Gamepad supported', x0, VH-26, 11, 'rgba(246,234,210,.4)', 'left', 600);
 }
 function drawVote(t){
   setScreen(); cx.fillStyle = 'rgba(5,3,2,.9)'; cx.fillRect(0,0,VW,VH); const v = G.vote;
@@ -1402,7 +1402,7 @@ function render(t){
   const onScreen = three ? R3.draw(t) : renderWorld(t);
   if(G.scene === 'title'){ weatherAndGrain(t); uiOn(); drawTitle(t); uiOff(); if(window.drawTouchUI) drawTouchUI(t); return; }
   if(three) R3.worldUI(t); else worldUI(t, onScreen);
-  if(three) rainOverlay(); else weatherAndGrain(t);
+  if(!three) weatherAndGrain(t);
   if(window.CAM && CAM.mode !== 'iso' && !three){ setScreen(); cx.fillStyle = 'rgba(0,0,0,.55)'; cx.fillRect(0,0,VW,VH); txt('Building the 3D city…', VW/2, VH/2, 22, '#fff3da', 'center', 700, FD); }
   uiOn();
   if(G.lb < .99) drawHUD(t);

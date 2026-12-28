@@ -22,6 +22,17 @@ An isometric co-op story game. Two orphaned brothers on the streets of Mumbai le
 - **1: Single Player.** You play Arjun and Kabir is an AI partner with pathfinding. He follows you, helps lift trunks, stays close at night and when police are chasing, cuts off the thief in *Chor!*, takes a separate tiffin route, runs the guard distraction in the heist and races you to the train. **Q** swaps which brother you play, **T** tells him to wait or follow, and **G** sends him off to collect and sell bottles on his own. He also buys himself food when he's hungry.
 - **C:** continue a saved game (it saves every night). The mouse wheel zooms.
 
+## Real people, real streets (v0.7)
+Everything is measured in metres now (1 unit = 2.1 m). Before this, doors were 1 m high and taxis were 2.4 m long.
+- **People** ([`humans/build_humans.py`](humans/build_humans.py)): 12 skinned characters with jointed walking, running, riding and carrying, in shirts, saree, kurta and uniform.
+- **Streets**: raised kerbs, scanned plaster, brick, tin, asphalt and pavers, windows on every side of every building, contact shadows and sun shafts.
+- **Vehicles and trees** ([`game/kit3d.js`](game/kit3d.js)): curved bodies and leaf-card trees, with simple far-away versions.
+- **The flood follows the ground**: roads fill first, then low footpaths; the station stays dry.
+- **Isometric view** on desktop is now a camera in the 3D world. Phones still start in the lighter sprite view.
+
+### Asset credits (all CC0)
+Bodies, clothes, hair and skins: [MakeHuman](http://www.makehumancommunity.org) system assets. Surfaces and street props: [Poly Haven](https://polyhaven.com).
+
 ## The open city (v0.6)
 All of it lives in [`game/city.js`](game/city.js) (systems) and [`game/render3d.js`](game/render3d.js) (the 3D view, now the default on desktop).
 - **A map four times bigger:** 112×96 tiles and 20 named districts, including Kumbharwada's lanes, the dead mills of Girangaon, Chitra Nagari film city, Koliwada, Malabar Hill, Glass City and Mazgaon Docks. **M** opens the city map; click it for a GPS route. Traffic drives on the left.
