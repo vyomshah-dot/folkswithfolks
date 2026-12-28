@@ -289,7 +289,7 @@ const CITY = window.CITY = (() => {
     for(const r of G.rides) if(r.driver && r.driver.ride !== r) r.driver = null; else if(!r.driver && speed(r) > .02) step(r,0,0,true,dt);
     if(!G.aai){ if((take('KeyF') || take('PadB0')) && !bros[0].off){ const d = G.mode==='solo' ? b : bros[0]; if(d.ride){ if(speed(d.ride) < 5) exit(d.ride.driver || d); else toast('Slow down first!', 'Arrey'); } else { const r = nearRide(d); if(r) enter(d,r); } }
       updateJeeps(dt); updateFares(dt); updateRace(dt); updateEncounters(dt); }
-    if(!b.ride) AUD.engine(0,0); if(G.jeeps.some(j => j.siren && dist(j,b) < 26)) AUD.sirenLoop(true); else AUD.sirenLoop(false);
+    if(!b.ride) AUD.engine(0,0); { const js = G.jeeps.filter(j => j.siren && dist(j,b) < 26).sort((p,q) => dist(p,b)-dist(q,b))[0]; if(js) AUD.sirenLoop(true,js.x,js.y); else AUD.sirenLoop(false); }
     if(take('KeyM')) { openMenu('map'); if(document.pointerLockElement) document.exitPointerLock(); }
     for(const c of G.cows){ c.said = (c.said||0)-dt; c.t -= dt; if(c.t < 0 && dist(c,b) > 24) cowSpot(c); }
     const n = districtOf(b); if(n !== dName){ if(dName) dT = 3.2; dName = n; } dT -= dt;

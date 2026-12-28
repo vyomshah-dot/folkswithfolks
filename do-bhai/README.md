@@ -22,6 +22,20 @@ An isometric co-op story game. Two orphaned brothers on the streets of Mumbai le
 - **1: Single Player.** You play Arjun and Kabir is an AI partner with pathfinding. He follows you, helps lift trunks, stays close at night and when police are chasing, cuts off the thief in *Chor!*, takes a separate tiffin route, runs the guard distraction in the heist and races you to the train. **Q** swaps which brother you play, **T** tells him to wait or follow, and **G** sends him off to collect and sell bottles on his own. He also buys himself food when he's hungry.
 - **C:** continue a saved game (it saves every night). The mouse wheel zooms.
 
+## Sound and smoothness (v0.9)
+**Sound.** 35 recorded effects and loops: traffic, market, rain, thunder, sea, flood, night, engines, siren, footsteps, breaking pots. They are placed left/right and by distance ([`audio.js`](game/audio.js)). The score now plays recorded tabla, dhol, bansuri and tanpura. 62 Hindi lines are spoken, with the English text as subtitles; everything else gets quieter while someone talks.
+
+**Performance.** On Medium, average geometry per frame is about half of v0.8: small details cast shadows only near the player, the city is split into smaller blocks, and shadows refresh every second frame. Auto quality now lowers sharpness first, then detail, and climbs back when there is room. Shaders and textures are prepared during loading.
+
+**Polish.** Loading bar, pause and autosave when the window loses focus, frame limit (Off/60/30), FPS display, voice volume, and an error no longer freezes the game.
+
+To change a line: edit [`tools/voice-lines.py`](tools/voice-lines.py), delete its file in `audio/voice`, run `python3 tools/voice-lines.py > jobs.json`, `node tools/make-voices.js jobs.json`, then `python3 tools/pack-audio.py`.
+
+| Audio | Source | Licence |
+|---|---|---|
+| Sound effects and instrument samples | [elevenlabs.io](https://elevenlabs.io), made on a free plan | **Non-commercial only, credit required.** Regenerate them on a paid plan before selling the game |
+| Voices | [Besura](https://besura.capllio.com) (Kokoro-82M) | Apache 2.0 model, commercial use allowed |
+
 ## Light, relief and physics (v0.8)
 | Technique | Where it is used |
 |---|---|

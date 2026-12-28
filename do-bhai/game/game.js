@@ -286,7 +286,7 @@ function updateTraffic(dt){
       if(Math.abs(across) < .5 && Math.abs(along) < c.len/2 + .15 && c.v > 1.2 && b.knock <= 0){
         b.knock = 1.3; tire(b, 22); if(L.ax==='x') b.y += across < 0 ? -.9 : .9; else b.x += across < 0 ? -.9 : .9;
         if(b.carry && !['ledger','packet','kabir'].includes(b.carry.kind)) dropCarry(b);
-        float(b, 'DHAKKA!', '#ff6a5a'); AUD.sfx('hit'); shake(14); hitstop(.1); emit('dust', b.x, b.y, .1, 12); toast(`${b.name} got hit by ${c.k.s.slice(2)}. Watch the signal!`, 'Ouch');
+        float(b, 'DHAKKA!', '#ff6a5a'); AUD.sfx('hit'); shake(14); hitstop(.1); emit('dust', b.x, b.y, .1, 12); toast(`${b.name} got hit by ${c.k.s.slice(2)}. Watch the signal!`, 'Ouch'); AUD.bark(b.id ? 'b_k_wait' : 'b_a_ouch', undefined, undefined, 8);
       }
     }
   }
@@ -305,7 +305,7 @@ function updateTrain(dt){
 function trainBags(T){
   const y0 = T.track < 15 ? 13.4 : 16.4;
   for(let i=0;i<3;i++) G.bags.push({ kind:'bag', x:rnd(47,55), y:y0+rnd(-.2,.3), heavy: i===0 && Math.random()<.65 });
-  toast('Local aa gayi! Passengers want coolies. Bags on the platform.', 'Churchgate'); AUD.sfx('train');
+  toast('Local aa gayi! Passengers want coolies. Bags on the platform.', 'Churchgate'); AUD.sfx('train',{ x:51, y:15 }); AUD.bark('b_pa', 51, 15, 60, { reach:22 });
 }
 
 /* ------------------------------------------------------------ INTERACTABLES (side jobs) */
@@ -679,7 +679,7 @@ function updateMission(dt){
   const M = G.mission; if(!M || G.card) return;
   const r = M.def.update(M, dt);
   if(r === 'win'){ G.flags[M.id] = true; if(M.def.reward) earn(bros[0], M.def.reward); cleanupMission();
-    banner('pass', 'MISSION PASSED', M.def.reward ? `+₹${M.def.reward}` : 'Respect +'); AUD.sfx('pass'); emit('spark', bros[0].x, bros[0].y, 1.5, 40);
+    banner('pass', 'MISSION PASSED', M.def.reward ? `+₹${M.def.reward}` : 'Respect +'); AUD.sfx('pass'); setTimeout(() => AUD.bark('b_k_yes', undefined, undefined, 5), 1500); emit('spark', bros[0].x, bros[0].y, 1.5, 40);
     setTimeout(() => M.def.win(M), 1400); save(); }
   if(r === 'fail'){ const why = M.failNow || (M.id==='chor' ? 'Chikna disappeared into the lanes.' : M.id==='gaana' ? 'You lost her.' : 'Out of time.'); if(M.def.fail) M.def.fail(M); cleanupMission();
     bros.forEach(b => { if(b.carry && ['tiffin','ledger','packet'].includes(b.carry.kind)) b.carry = null; });
@@ -742,7 +742,7 @@ function update(dt){
   updateFX(dt);
   if(G.card){
     G.card.t = (G.card.t||0) + dt; G.lb = Math.min(1, (G.lb||0) + dt*3);
-    if(Math.floor(G.card.t*55) % 3 === 0 && G.card.t*55 < G.card.text.length) AUD.sfx('tick');
+    if(!G.card.vo && Math.floor(G.card.t*55) % 3 === 0 && G.card.t*55 < G.card.text.length) AUD.sfx('tick');
     if(G.card.choices && G.card.t*55 >= G.card.text.length){ CITY.choiceInput(dt); return; }
     if(advance()){ if(G.card.t*55 < G.card.text.length) G.card.t = 999; else { AUD.sfx('ui'); const f = G.card.then; G.card = G.cards.shift() || null; if(f) f(); } }
     return;
@@ -752,7 +752,7 @@ function update(dt){
   if(G.retryDef && G.banner && G.banner.kind==='fail' && (take('KeyR') || take('PadY0') || take('PadY1'))){ const d = G.retryDef; G.banner = null; startMission(d); return; }
   if(G.mode==='solo' && !G.aai && !bros[1].off && !bros[0].ride && (take('KeyQ') || take('PadY0'))){ G.active = 1-G.active; toast(`Now playing as ${bros[G.active].name}.`); }
   if(G.mode==='solo' && take('KeyG')){ G.aiWork = !G.aiWork; G.waitBro = false; toast(G.aiWork ? `${other(bros[G.active]).name} goes off collecting bottles. "Shaam ko milte hain, Bhaiya!"` : `${other(bros[G.active]).name} sticks with you again.`); }
-  if(G.mode==='solo' && take('KeyT')){ G.waitBro = !G.waitBro; toast(G.waitBro ? `${other(bros[G.active]).name} will wait here.` : `${other(bros[G.active]).name} follows you.`); }
+  if(G.mode==='solo' && take('KeyT')){ G.waitBro = !G.waitBro; toast(G.waitBro ? `${other(bros[G.active]).name} will wait here.` : `${other(bros[G.active]).name} follows you.`); if(!G.waitBro) AUD.bark(G.active ? 'b_k_wait' : 'b_a_come', undefined, undefined, 6); }
   if(take('Equal') || take('NumpadAdd')) G.zoomUser = Math.min(2.2, (G.zoomUser||1.35)*1.12);
   if(take('Minus') || take('NumpadSubtract')) G.zoomUser = Math.max(.5, (G.zoomUser||1.35)/1.12);
 
@@ -775,15 +775,33 @@ function update(dt){
   const chase = G.heat > 0 || G.cops.some(c => c.chase) || (G.mission && ((G.mission.id==='chor' && G.mission.phase===1) || (G.mission.id==='ledger' && G.mission.phase===2)));
   AUD.mode((window.CITY && CITY.music()) || (chase ? 'chase' : isNight() ? 'night' : 'day'));
   const mid = { x:(bros[0].x+bros[1].x)/2, y:(bros[0].y+bros[1].y)/2 };
-  AUD.ambience({ traffic: Math.min(1, G.cars.filter(c => { const p = carXY(c); return Math.hypot(p.x-mid.x,p.y-mid.y) < 9; }).length/6), sea: clamp(1 - (mid.y-2)/6, 0, 1), rain: G.rain }, dt);
+  AUD.ambience({ traffic: Math.min(1, G.cars.filter(c => { const p = carXY(c); return Math.hypot(p.x-mid.x,p.y-mid.y) < 9; }).length/6), sea: clamp(1 - (mid.y-2)/6, 0, 1), rain: G.rain, night: isNight() ? 1 : 0, flood: G.flood||0, market: marketNear(mid) }, dt);
+  soundscape(dt);
+}
+/* ------------------------------------------------------------ SOUNDSCAPE: footsteps, street calls, short spoken lines */
+const STALLS = STATICS.filter(s => /^s_/.test(s.s)), CALLS = { s_chai:'b_chai', s_vada:'b_vada', s_flower:'b_gajra' };
+let callT = 4, mkN = 0, mkT = 0;
+function marketNear(m){ if(--mkT < 0){ mkT = 20; let n = 0; for(const s of STALLS){ const d = Math.hypot(s.x-m.x,s.y-m.y); if(d < 9) n += 1-d/9; } mkN = Math.min(1, n*.4 + G.peds.filter(p => Math.hypot(p.x-m.x,p.y-m.y) < 7).length*.05); } return mkN; }
+function soundscape(dt){
+  const b = bros[G.mode==='solo' ? G.active : 0], k = bros[1];
+  for(const q of bros){ if(q.off || q.ride || !q.moving || G.aai && q.id) continue; const st = Math.floor((q.anim||0)/Math.PI); if(st !== q.stepN){ q.stepN = st; const wet = G.rain || G.flood > .1; AUD.sfx(wet ? 'stepW' : 'stepA', q === b ? { k:1 } : { x:q.x, y:q.y, k:.7 }); } }
+  if(G.aai) return;
+  const day = !isNight() && !G.rain;
+  if((callT -= dt) < 0){ callT = 3; if(day) for(const s of STALLS) if(CALLS[s.s] && Math.hypot(s.x-b.x,s.y-b.y) < 9 && AUD.bark(CALLS[s.s], s.x+.5, s.y+.5, 22)) break;
+    if(!k.off && k !== b && k.hunger < 35) AUD.bark('b_k_hungry', k.x, k.y, 90); }
+  const c = G.cops.find(q => q.chase && Math.hypot(q.x-b.x,q.y-b.y) < 9); if(c && !AUD.bark('b_stop1', c.x, c.y, 11)) AUD.bark('b_stop2', c.x, c.y, 17);
+  if(G.heat > (G.heatHeard||0)) AUD.bark(b === k ? 'b_a_run' : 'b_k_run', undefined, undefined, 25); G.heatHeard = G.heat;
+  const v = b.ride ? CITY.speed(b.ride) : 0;
+  if(v > 3.5){ if(v > 7.5 && !k.off && Math.random() < dt*.25) AUD.bark('b_k_fun', undefined, undefined, 45);
+    const p = G.peds.find(q => Math.hypot(q.x-b.x,q.y-b.y) < 1.7); if(p) AUD.bark(/saree/.test(p.sp) ? 'b_oye2' : 'b_oye1', p.x, p.y, 14); }
 }
 
 /* =====================================================================
    PRESENTATION LAYER v3 — camera, post FX, particles, wires, HUD, menus
    ===================================================================== */
 const FD = "'Fraunces', Georgia, serif", FU = "'Hanken', system-ui, sans-serif";
-const S = Object.assign({ music:.55, sfx:.8, shake:true, full:false }, (() => { try{ return JSON.parse(localStorage.getItem('dobhai_settings')) || {}; }catch(e){ return {}; } })());
-function saveSettings(){ try{ localStorage.setItem('dobhai_settings', JSON.stringify(S)); }catch(e){} AUD.setVol('music', S.music); AUD.setVol('sfx', S.sfx); }
+const S = Object.assign({ music:.55, sfx:.8, voice:1, cap:0, fps:false, shake:true, full:false }, (() => { try{ return JSON.parse(localStorage.getItem('dobhai_settings')) || {}; }catch(e){ return {}; } })());
+function saveSettings(){ try{ localStorage.setItem('dobhai_settings', JSON.stringify(S)); }catch(e){} AUD.setVol('music', S.music); AUD.setVol('sfx', S.sfx); AUD.setVol('voice', S.voice); }
 addEventListener('keydown', () => { AUD.init(); saveSettings(); }, { once:true });
 addEventListener('pointerdown', () => AUD.init(), { once:true });
 function shake(n){ if(S.shake) G.shake = Math.max(G.shake||0, n); }
@@ -1318,10 +1336,13 @@ function menuItems(id){
   if(id === 'pause') return [ ['Resume', () => { G.menu = null; }], ['Settings', () => openMenu('settings')], ['Controls', () => openMenu('controls')], ['Save & Quit to Title', () => { save(); G.menu = null; G.scene = 'title'; if(window.R3) R3.hide(); openMenu('main'); camSnap = true; }] ];
   if(id === 'settings') return [ [`Music   ◂ ${Math.round(S.music*100)}% ▸`, null, d => { S.music = clamp(S.music + d*.1, 0, 1); saveSettings(); }],
     [`Sound   ◂ ${Math.round(S.sfx*100)}% ▸`, null, d => { S.sfx = clamp(S.sfx + d*.1, 0, 1); saveSettings(); AUD.sfx('coin'); }],
+    [`Voices   ◂ ${Math.round(S.voice*100)}% ▸`, null, d => { S.voice = clamp(S.voice + d*.1, 0, 1); saveSettings(); }],
     [`Camera   ◂ ${CAM_NAMES[CAM.mode]} ▸`, () => cycleCamera(), d => setCamera(['iso','third','first'][((['iso','third','first'].indexOf(CAM.mode) + d) + 3) % 3])],
     [`Mouse sensitivity   ◂ ${CAM.sens.toFixed(1)} ▸`, null, d => { CAM.sens = clamp(CAM.sens + d*.2, .2, 3); }],
     [`Screen shake   ◂ ${S.shake ? 'On' : 'Off'} ▸`, () => { S.shake = !S.shake; saveSettings(); }, () => { S.shake = !S.shake; saveSettings(); }],
     [`3D graphics   ◂ ${S.gfx ? ['','Low','Medium','High','Ultra'][S.gfx] : 'Auto'+(window.R3 && R3.ready ? ' ('+R3.qName()+')' : '')} ▸`, null, d => { S.gfx = ((S.gfx||0)+d+5)%5; saveSettings(); if(R3.ready) R3.applyQ(); }],
+    [`Frame limit   ◂ ${S.cap||'Off'} ▸`, null, d => { const o = [0,60,30]; S.cap = o[(o.indexOf(S.cap||0)+d+3)%3]; saveSettings(); }],
+    [`Show FPS   ◂ ${S.fps ? 'On' : 'Off'} ▸`, () => { S.fps = !S.fps; saveSettings(); }, () => { S.fps = !S.fps; saveSettings(); }],
     [`Fullscreen   ◂ ${document.fullscreenElement ? 'On' : 'Off'} ▸`, toggleFull, toggleFull], ['Back', back] ];
   if(id === 'controls') return [['Back', back]];
   if(id === 'shop') return [ ...UPGRADES.map(u => [`${G.up[u.k] ? '✓ ' : ''}${u.name}  ·  ${G.up[u.k] ? 'owned' : '₹' + u.cost}`, () => buyUp(u)]), ['Back', () => { G.menu = null; }] ];
@@ -1382,7 +1403,8 @@ function drawTitle(t){
   const pa = portraitImg('arjun'), pk = portraitImg('kabir');
   if(pa && pa.naturalWidth && VW > 1100){ const s2 = Math.min(VH*.55, 420); cx.save(); cx.globalAlpha = .96; cx.drawImage(pa, VW - s2*1.7, VH - s2 - 10, s2, s2); cx.drawImage(pk, VW - s2*1.02, VH - s2*.86 - 10, s2*.86, s2*.86); cx.restore(); }
   drawMenu(t);
-  txt(IS_TOUCH ? 'v0.8 · Tap to choose · Play in landscape' : 'v0.8 · V: camera · Gamepad supported', x0, VH-26, 11, 'rgba(246,234,210,.4)', 'left', 600);
+  txt(IS_TOUCH ? 'v0.9 · Tap to choose · Play in landscape' : 'v0.9 · V: camera · Gamepad supported', x0, VH-26, 11, 'rgba(246,234,210,.4)', 'left', 600);
+  if(VW > 900) txt('Sound effects: elevenlabs.io · Voices: Besura (Kokoro) · 3D scans: Poly Haven', VW-24, VH-10, 10, 'rgba(246,234,210,.4)', 'right', 500);
 }
 function drawVote(t){
   setScreen(); cx.fillStyle = 'rgba(5,3,2,.9)'; cx.fillRect(0,0,VW,VH); const v = G.vote;
@@ -1404,7 +1426,7 @@ function render(t){
   if(G.scene === 'title'){ weatherAndGrain(t); uiOn(); drawTitle(t); uiOff(); if(window.drawTouchUI) drawTouchUI(t); return; }
   if(three) R3.worldUI(t); else worldUI(t, onScreen);
   if(!three) weatherAndGrain(t);
-  if(window.CAM && CAM.mode !== 'iso' && !three){ setScreen(); cx.fillStyle = 'rgba(0,0,0,.55)'; cx.fillRect(0,0,VW,VH); txt('Building the 3D city…', VW/2, VH/2, 22, '#fff3da', 'center', 700, FD); }
+  if(window.CAM && CAM.mode !== 'iso' && !three){ setScreen(); cx.fillStyle = 'rgba(0,0,0,.55)'; cx.fillRect(0,0,VW,VH); const lp = window.R3 ? R3.progress : 0, bw = Math.min(360,VW*.6); txt('Building the 3D city…', VW/2, VH/2, 22, '#fff3da', 'center', 700, FD); cx.fillStyle = 'rgba(255,243,218,.18)'; cx.fillRect(VW/2-bw/2,VH/2+18,bw,4); cx.fillStyle = '#ffc83a'; cx.fillRect(VW/2-bw/2,VH/2+18,bw*lp,4); }
   uiOn();
   if(G.lb < .99) drawHUD(t);
   drawDialogue();
@@ -1415,7 +1437,22 @@ function render(t){
   if(window.drawTouchUI) drawTouchUI(t);
 }
 let last = performance.now();
-function frame(now){ const dt = Math.min(.05, (now-last)/1000); last = now; update(dt); render(now/1000); requestAnimationFrame(frame); }
+// One bad frame must never freeze the game: the next frame is booked first and errors are logged, not thrown.
+let errN = 0, fpsA = 16.7, fpsW = 16.7;
+function logError(where, e){ errN++; if(errN > 20) return; console.error(where, e); try{ const l = JSON.parse(localStorage.getItem('dobhai_errors')||'[]'); l.push(`${new Date().toISOString()} ${where} ${e && e.stack || e}`.slice(0,600)); localStorage.setItem('dobhai_errors', JSON.stringify(l.slice(-10))); }catch(_){} }
+function frame(now){
+  requestAnimationFrame(frame);
+  if(S.cap && now-last < 1000/S.cap-2) return;
+  const ms = now-last, dt = Math.min(.05, ms/1000); last = now; fpsA += (ms-fpsA)*.05; fpsW = Math.max(ms, fpsW-(fpsW-fpsA)*.02);
+  try{ update(dt); }catch(e){ logError('update', e); }
+  try{ render(now/1000); }catch(e){ logError('render', e); }
+  AUD.card(G.scene==='play' && !G.menu ? G.card : null); AUD.frame(dt, { menu:!!G.menu, title:G.scene==='title', card:!!G.card });
+  if(S.fps){ uiOn(); cx.fillStyle = 'rgba(0,0,0,.55)'; cx.fillRect(VW/2-86, 6, 172, 22); txt(`${Math.round(1000/fpsA)} fps · worst ${Math.round(fpsW)} ms${window.R3 && R3.ready ? ' · '+R3.qName() : ''}`, VW/2, 21, 12, '#fff3da', 'center', 600); uiOff(); }
+}
+// Leaving the window pauses the game, silences it and saves.
+function away(){ if(G.scene==='play'){ for(const k in keys) keys[k] = false; if(!G.menu && !G.card && !G.race) openMenu('pause'); if(!G.mission) save(); } }
+addEventListener('blur', away);
+document.addEventListener('visibilitychange', () => { if(document.hidden) away(); AUD.sleep(document.hidden); last = performance.now(); });
 saveSettings();
 addEventListener('load', () => { last = performance.now(); requestAnimationFrame(frame); });   // every script must be in before the first tick
 { let m = null; try{ m = sessionStorage.getItem('dobhai_new'); sessionStorage.removeItem('dobhai_new'); }catch(e){} if(m){ const w = setInterval(() => { if(ready() && window.CITY && window.setCamera){ clearInterval(w); begin(m); } }, 60); } }
