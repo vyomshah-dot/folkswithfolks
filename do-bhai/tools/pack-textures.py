@@ -1,5 +1,5 @@
 """Packs CC0 Poly Haven scans into two texture-array sheets (game/textures3d.js).
-   python3 tools/pack-textures.py <folder with NAME_d.jpg / NAME_n.jpg / NAME_a.jpg>"""
+   python3 tools/pack-textures.py <folder with NAME_d.jpg / NAME_n.jpg / NAME_a.jpg / NAME_h.jpg>"""
 import sys, io, base64, json, numpy as np
 from PIL import Image
 D = sys.argv[1]; S = 512
@@ -12,5 +12,6 @@ for k, n in LAYERS:
     rel = lin / lin.mean((0, 1)) * .5; o = Image.fromarray((np.clip(rel, 0, 1) * 255).astype('uint8'))
     nm = np.asarray(Image.open(f'{D}/{n}_n.jpg').convert('RGB').resize((S, S), Image.LANCZOS)); a = np.asarray(Image.open(f'{D}/{n}_a.jpg').convert('RGB').resize((S, S), Image.LANCZOS))
     p = np.stack([nm[..., 0], nm[..., 1], (a[..., 1] * (a[..., 0] / 255.) ** .0).astype('uint8')], -1)
-    out.append({'k': k, 'a': e(o, 80), 'b': e(Image.fromarray(p), 82), 'avg': [round(float(x), 4) for x in lin.mean((0, 1))]}); print(k, len(out[-1]['a']) // 1024, len(out[-1]['b']) // 1024, out[-1]['avg'])
+    h = np.asarray(Image.open(f'{D}/{n}_h.jpg').convert('L').resize((S, S), Image.LANCZOS)).astype(float); lo, hi = np.percentile(h, [1, 99]); h = Image.fromarray((np.clip((h - lo) / max(1, hi - lo), 0, 1) * 255).astype('uint8'))  # height, for parallax occlusion
+    out.append({'k': k, 'h': e(h, 72), 'a': e(o, 80), 'b': e(Image.fromarray(p), 82), 'avg': [round(float(x), 4) for x in lin.mean((0, 1))]}); print(k, len(out[-1]['h']) // 1024, len(out[-1]['a']) // 1024, len(out[-1]['b']) // 1024, out[-1]['avg'])
 open('game/textures3d.js', 'w').write('window.TEX3D=' + json.dumps(out, separators=(',', ':')) + ';\n')

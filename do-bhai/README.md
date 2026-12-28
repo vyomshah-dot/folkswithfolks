@@ -22,6 +22,25 @@ An isometric co-op story game. Two orphaned brothers on the streets of Mumbai le
 - **1: Single Player.** You play Arjun and Kabir is an AI partner with pathfinding. He follows you, helps lift trunks, stays close at night and when police are chasing, cuts off the thief in *Chor!*, takes a separate tiffin route, runs the guard distraction in the heist and races you to the train. **Q** swaps which brother you play, **T** tells him to wait or follow, and **G** sends him off to collect and sell bottles on his own. He also buys himself food when he's hungry.
 - **C:** continue a saved game (it saves every night). The mouse wheel zooms.
 
+## Light, relief and physics (v0.8)
+| Technique | Where it is used |
+|---|---|
+| Triplanar mapping | every wall, road and tree trunk (`surf` in [`render3d.js`](game/render3d.js)) |
+| Parallax occlusion mapping | the same surfaces near the camera, with self-shadowing |
+| Bump mapping, roughness variation | fine grain on walls, ground and cloth; stains, dust and wet patches |
+| Animated normals | sea, flood, puddles, raindrop rings, bunting |
+| Alpha-cut foliage | leaves, grass, creepers; they sway, and grass parts around the player |
+| Volumetric fog | ray-marched haze with sun shafts and lamp glow |
+| Cinematic finish | screen-space reflections, depth of field, motion blur, split-tone grade, letterbox in dialogue |
+| Poisson-disk sampling | grass, plants, litter, pebbles ([`procgen3d.js`](game/procgen3d.js)) |
+| Space colonization | gulmohar, neem and banyan trees |
+| L-systems | bushes, crotons, wall creepers |
+| Shape grammar | 139 buildings in 29 designs, with recessed windows, balconies, galleries and shops |
+| Rigid-body physics | about 400 loose objects that topple, roll, break and float ([`physics3d.js`](game/physics3d.js)), plus spring suspension on vehicles |
+
+Vehicle steering is still the arcade model the missions are tuned for. Quality is under Settings > 3D graphics (Auto, Low, Medium, High, Ultra).
+Credits: physics by [cannon-es](https://github.com/pmndrs/cannon-es) (MIT); shop signs in [Baloo 2](https://github.com/EkType/Baloo2) (OFL).
+
 ## Real people, real streets (v0.7)
 Everything is measured in metres now (1 unit = 2.1 m). Before this, doors were 1 m high and taxis were 2.4 m long.
 - **People** ([`humans/build_humans.py`](humans/build_humans.py)): 12 skinned characters with jointed walking, running, riding and carrying, in shirts, saree, kurta and uniform.

@@ -1321,6 +1321,7 @@ function menuItems(id){
     [`Camera   ◂ ${CAM_NAMES[CAM.mode]} ▸`, () => cycleCamera(), d => setCamera(['iso','third','first'][((['iso','third','first'].indexOf(CAM.mode) + d) + 3) % 3])],
     [`Mouse sensitivity   ◂ ${CAM.sens.toFixed(1)} ▸`, null, d => { CAM.sens = clamp(CAM.sens + d*.2, .2, 3); }],
     [`Screen shake   ◂ ${S.shake ? 'On' : 'Off'} ▸`, () => { S.shake = !S.shake; saveSettings(); }, () => { S.shake = !S.shake; saveSettings(); }],
+    [`3D graphics   ◂ ${S.gfx ? ['','Low','Medium','High','Ultra'][S.gfx] : 'Auto'+(window.R3 && R3.ready ? ' ('+R3.qName()+')' : '')} ▸`, null, d => { S.gfx = ((S.gfx||0)+d+5)%5; saveSettings(); if(R3.ready) R3.applyQ(); }],
     [`Fullscreen   ◂ ${document.fullscreenElement ? 'On' : 'Off'} ▸`, toggleFull, toggleFull], ['Back', back] ];
   if(id === 'controls') return [['Back', back]];
   if(id === 'shop') return [ ...UPGRADES.map(u => [`${G.up[u.k] ? '✓ ' : ''}${u.name}  ·  ${G.up[u.k] ? 'owned' : '₹' + u.cost}`, () => buyUp(u)]), ['Back', () => { G.menu = null; }] ];
@@ -1381,7 +1382,7 @@ function drawTitle(t){
   const pa = portraitImg('arjun'), pk = portraitImg('kabir');
   if(pa && pa.naturalWidth && VW > 1100){ const s2 = Math.min(VH*.55, 420); cx.save(); cx.globalAlpha = .96; cx.drawImage(pa, VW - s2*1.7, VH - s2 - 10, s2, s2); cx.drawImage(pk, VW - s2*1.02, VH - s2*.86 - 10, s2*.86, s2*.86); cx.restore(); }
   drawMenu(t);
-  txt(IS_TOUCH ? 'v0.7 · Tap to choose · Play in landscape' : 'v0.7 · V: camera · Gamepad supported', x0, VH-26, 11, 'rgba(246,234,210,.4)', 'left', 600);
+  txt(IS_TOUCH ? 'v0.8 · Tap to choose · Play in landscape' : 'v0.8 · V: camera · Gamepad supported', x0, VH-26, 11, 'rgba(246,234,210,.4)', 'left', 600);
 }
 function drawVote(t){
   setScreen(); cx.fillStyle = 'rgba(5,3,2,.9)'; cx.fillRect(0,0,VW,VH); const v = G.vote;
