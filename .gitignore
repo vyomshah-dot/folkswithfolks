@@ -25,6 +25,7 @@ npm-debug.log*
 .env
 .env.local
 
+__pycache__/
 # Site editor (tools/site-editor): saved versions stay on this PC; the live history is git itself
 tools/site-editor/versions/
 # Local-only site editor: served by the preview server, never committed, so never deployed
