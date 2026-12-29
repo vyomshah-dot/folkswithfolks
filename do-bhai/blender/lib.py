@@ -23,8 +23,8 @@ PALETTE = {}
 MATS = {}
 
 
-def defmat(name, col, rough=0.8, emit=0.0, metal=0.0, emit_col=None, alpha=1.0):
-    PALETTE[name] = dict(col=col, rough=rough, emit=emit, metal=metal, emit_col=emit_col or col, alpha=alpha)
+def defmat(name, col, rough=0.8, emit=0.0, metal=0.0, emit_col=None, alpha=1.0, **kw):
+    PALETTE[name] = dict(col=col, rough=rough, emit=emit, metal=metal, emit_col=emit_col or col, alpha=alpha, **kw)
 
 
 def mat(name):
@@ -33,18 +33,52 @@ def mat(name):
     p = PALETTE[name]
     m = bpy.data.materials.new(name)
     m.use_nodes = True
-    bsdf = m.node_tree.nodes['Principled BSDF']
-    bsdf.inputs['Base Color'].default_value = hexlin(p['col'])
+    nt = m.node_tree; N = nt.nodes; L = nt.links
+    bsdf = N['Principled BSDF']
+    base = hexlin(p['col'])
     bsdf.inputs['Roughness'].default_value = p['rough']
     bsdf.inputs['Metallic'].default_value = p['metal']
     if p['alpha'] < 1:
         bsdf.inputs['Alpha'].default_value = p['alpha']
     if p['emit']:
+        bsdf.inputs['Base Color'].default_value = base
         bsdf.inputs['Emission Color'].default_value = hexlin(p['emit_col'])
         bsdf.inputs['Emission Strength'].default_value = p['emit']
+    elif DETAIL:
+        # AAA surface pass: large-scale grime noise x crevice AO x base colour, roughness breakup, micro bump
+        tc = N.new('ShaderNodeTexCoord')
+        nz = N.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = p.get('nscale', 3.5); nz.inputs['Detail'].default_value = 6; nz.inputs['Roughness'].default_value = .62
+        L.new(tc.outputs['Object'], nz.inputs['Vector'])
+        cr = N.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = .35; cr.color_ramp.elements[1].position = .7
+        cr.color_ramp.elements[0].color = (1 - p.get('grime', .22),) * 3 + (1,); cr.color_ramp.elements[1].color = (1.04, 1.04, 1.04, 1)
+        L.new(nz.outputs['Fac'], cr.inputs['Fac'])
+        ao = N.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = .35; ao.samples = 8
+        ar = N.new('ShaderNodeValToRGB'); ar.color_ramp.elements[0].color = (.42, .40, .44, 1); ar.color_ramp.elements[1].position = .85
+        L.new(ao.outputs['AO'], ar.inputs['Fac'])
+        m1 = N.new('ShaderNodeMix'); m1.data_type = 'RGBA'; m1.blend_type = 'MULTIPLY'; m1.inputs['Factor'].default_value = 1
+        m1.inputs[6].default_value = base; L.new(cr.outputs['Color'], m1.inputs[7])
+        m2 = N.new('ShaderNodeMix'); m2.data_type = 'RGBA'; m2.blend_type = 'MULTIPLY'; m2.inputs['Factor'].default_value = 1
+        L.new(m1.outputs[2], m2.inputs[6]); L.new(ar.outputs['Color'], m2.inputs[7])
+        L.new(m2.outputs[2], bsdf.inputs['Base Color'])
+        rr = N.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = max(.02, p['rough'] - .15); rr.inputs['To Max'].default_value = min(1, p['rough'] + .1)
+        L.new(nz.outputs['Fac'], rr.inputs['Value']); L.new(rr.outputs['Result'], bsdf.inputs['Roughness'])
+        if p['metal'] < .5 and p['rough'] > .3:
+            nz2 = N.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 60; nz2.inputs['Detail'].default_value = 3
+            L.new(tc.outputs['Object'], nz2.inputs['Vector'])
+            bp = N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .12; bp.inputs['Distance'].default_value = .02
+            L.new(nz2.outputs['Fac'], bp.inputs['Height']); L.new(bp.outputs['Normal'], bsdf.inputs['Normal'])
+        bsdf.inputs['Specular IOR Level'].default_value = .4
+    else:
+        bsdf.inputs['Base Color'].default_value = base
+    if p.get('sss'):
+        bsdf.inputs['Subsurface Weight'].default_value = p['sss']; bsdf.inputs['Subsurface Radius'].default_value = (.08, .03, .02)
     m['emissive'] = bool(p['emit'])
     MATS[name] = m
     return m
+
+
+DETAIL = True
+BEVEL = 0.014
 
 
 # ---------------------------------------------------------------- mesh builder
@@ -145,6 +179,9 @@ class B:
         for m in self.mats:
             me.materials.append(mat(m))
         o = bpy.data.objects.new(name, me)
+        if BEVEL and not getattr(self, 'nobevel', False):
+            bv = o.modifiers.new('bevel', 'BEVEL'); bv.width = BEVEL; bv.segments = 2; bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(40)
+            bv.use_clamp_overlap = True
         o.location = (loc[1], loc[0], loc[2])
         coll.objects.link(o)
         if parent:
@@ -203,7 +240,7 @@ def reset_scene():
     s.render.engine = 'CYCLES'
     s.cycles.device = 'CPU'
     s.cycles.use_denoising = False
-    s.cycles.max_bounces = 3
+    s.cycles.max_bounces = 4
     s.cycles.diffuse_bounces = 2
     s.cycles.glossy_bounces = 1
     s.cycles.transparent_max_bounces = 4
@@ -212,12 +249,13 @@ def reset_scene():
     s.render.image_settings.file_format = 'PNG'
     s.render.image_settings.color_mode = 'RGBA'
     s.render.image_settings.compression = 90
-    s.view_settings.view_transform = 'Standard'
-    s.view_settings.look = 'None'
+    s.view_settings.view_transform = 'AgX'
+    s.view_settings.look = 'AgX - Punchy'
+    s.view_settings.exposure = .25
     w = bpy.data.worlds.new('W')
     w.use_nodes = True
-    w.node_tree.nodes['Background'].inputs['Color'].default_value = hexlin('#c9d6e8')
-    w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.55
+    w.node_tree.nodes['Background'].inputs['Color'].default_value = hexlin('#9db8dc')
+    w.node_tree.nodes['Background'].inputs['Strength'].default_value = 0.85
     s.world = w
     cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam'))
     cam.data.type = 'ORTHO'
@@ -226,11 +264,15 @@ def reset_scene():
     s.collection.objects.link(cam)
     s.camera = cam
     sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN'))
-    sun.data.energy = 4.2
+    sun.data.energy = 5.2
     sun.data.angle = math.radians(4)
-    sun.data.color = (1.0, 0.93, 0.82)
+    sun.data.color = (1.0, 0.86, 0.68)
     sun.rotation_euler = Euler((math.radians(38), 0, math.radians(200)))
     s.collection.objects.link(sun)
+    rim = bpy.data.objects.new('Rim', bpy.data.lights.new('Rim', 'SUN'))
+    rim.data.energy = 1.4; rim.data.color = (.62, .78, 1.0); rim.data.angle = math.radians(10)
+    rim.rotation_euler = Euler((math.radians(70), 0, math.radians(20)))
+    s.collection.objects.link(rim)
     return s
 
 
@@ -311,18 +353,25 @@ def render_coll(c, name, out_dir, manifest, samples=32, shadow=True, night=False
             catcher.hide_render = True
         sun = s.objects['Sun']
         e0 = sun.data.energy; sun.data.energy = 0
+        rim = s.objects['Rim']; r0 = rim.data.energy; rim.data.energy = 0
         bg = s.world.node_tree.nodes['Background'].inputs['Strength']; b0 = bg.default_value; bg.default_value = 0
         saved = []
         for m in bpy.data.materials:
             if not m.use_nodes or m.get('emissive'):
                 continue
             n = m.node_tree.nodes.get('Principled BSDF')
-            saved.append((n, tuple(n.inputs['Base Color'].default_value)))
-            n.inputs['Base Color'].default_value = (0, 0, 0, 1)
+            inp = n.inputs['Base Color']
+            src = inp.links[0].from_socket if inp.links else None
+            if src:
+                m.node_tree.links.remove(inp.links[0])
+            saved.append((m, n, tuple(inp.default_value), src))
+            inp.default_value = (0, 0, 0, 1)
         go(name + '_n', max(8, samples // 2))
-        for n, col in saved:
+        for m, n, col, src in saved:
             n.inputs['Base Color'].default_value = col
-        sun.data.energy = e0; bg.default_value = b0
+            if src:
+                m.node_tree.links.new(src, n.inputs['Base Color'])
+        sun.data.energy = e0; bg.default_value = b0; rim.data.energy = r0
         manifest[name]['night'] = True
     if catcher:
         bpy.data.objects.remove(catcher)
